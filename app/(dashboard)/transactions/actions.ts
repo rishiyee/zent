@@ -18,6 +18,11 @@ function revalidateTransactions() {
   revalidatePath("/")
 }
 
+function normalizeMerchantName(value: string | null | undefined) {
+  const name = value?.trim()
+  return !name || name.toLowerCase() === "uncategorized" ? null : name
+}
+
 /** Applies (sign=1) or reverses (sign=-1) a transaction's effect on its account's balance. */
 async function adjustAccountBalance(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -56,6 +61,7 @@ export async function addTransaction(transaction: Omit<Transaction, "id">) {
     .insert({
       date: transaction.date,
       description: transaction.description,
+      merchant_name: normalizeMerchantName(transaction.merchantName ?? transaction.description),
       category: transaction.category,
       account_id: dbAccountId,
       type: transaction.type,
@@ -104,7 +110,11 @@ export async function updateTransaction(id: string, patch: Partial<Transaction>)
 
   const dbPatch: Record<string, unknown> = {}
   if (patch.date !== undefined) dbPatch.date = patch.date
-  if (patch.description !== undefined) dbPatch.description = patch.description
+  if (patch.description !== undefined) {
+    dbPatch.description = patch.description
+    dbPatch.merchant_name = normalizeMerchantName(patch.description)
+  }
+  if (patch.merchantName !== undefined) dbPatch.merchant_name = normalizeMerchantName(patch.merchantName)
   if (patch.category !== undefined) dbPatch.category = patch.category
   if (patch.accountId !== undefined) dbPatch.account_id = toDbAccountId(patch.accountId)
   if (patch.type !== undefined) dbPatch.type = patch.type
@@ -206,12 +216,16 @@ export async function deleteTransaction(id: string) {
 
 export async function bulkUpdateTransactions(
   ids: string[],
-  patch: Partial<Pick<Transaction, "description" | "category" | "status" | "accountId">>
+  patch: Partial<Pick<Transaction, "description" | "merchantName" | "category" | "status" | "accountId">>
 ) {
   const supabase = await createClient()
 
   const dbPatch: Record<string, unknown> = {}
-  if (patch.description !== undefined) dbPatch.description = patch.description.trim()
+  if (patch.description !== undefined) {
+    dbPatch.description = patch.description.trim()
+    dbPatch.merchant_name = normalizeMerchantName(patch.description)
+  }
+  if (patch.merchantName !== undefined) dbPatch.merchant_name = normalizeMerchantName(patch.merchantName)
   if (patch.category !== undefined) dbPatch.category = patch.category
   if (patch.status !== undefined) dbPatch.status = patch.status
   if (patch.accountId !== undefined) dbPatch.account_id = toDbAccountId(patch.accountId)
@@ -274,6 +288,7 @@ export async function importTransactions(
     rows.map((row) => ({
       date: row.date,
       description: row.description,
+      merchant_name: null,
       category: row.category,
       account_id: dbAccountId,
       type: row.type,

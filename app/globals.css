@@ -129,6 +129,10 @@
   }
 }
 
+html[data-values-hidden="true"][data-privacy-boot="pending"] .tabular-nums {
+  visibility: hidden;
+}
+
 @media (max-width: 639px) {
   [data-slot="button"] {
     min-height: 2.5rem;

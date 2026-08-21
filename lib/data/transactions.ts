@@ -5,6 +5,7 @@ type TransactionRow = {
   id: string
   date: string
   description: string
+  merchant_name: string | null
   category: string | null
   account_id: string | null
   type: Transaction["type"]
@@ -24,6 +25,7 @@ function toTransaction(row: TransactionRow): Transaction {
     id: row.id,
     date: row.date,
     description: row.description,
+    merchantName: row.merchant_name,
     category: row.category,
     accountId: row.account_id ?? "CASH",
     type: row.type,

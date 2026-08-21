@@ -4,7 +4,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-import { Transaction, TransactionAccountOption, accountName } from "@/lib/transactions"
+import { Transaction, TransactionAccountOption, accountName, transactionMerchantName } from "@/lib/transactions"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -110,10 +110,10 @@ export function getColumns(
   {
     accessorKey: "description",
     header: ({ column }) => (
-      <SortableHeader column={column}>Description</SortableHeader>
+      <SortableHeader column={column}>Payee</SortableHeader>
     ),
     cell: ({ row }) => (
-      <span className="font-medium">{row.getValue("description")}</span>
+      <span className="font-medium">{transactionMerchantName(row.original)}</span>
     ),
   },
   {

@@ -49,6 +49,7 @@ export function DateRangeFilter({
         <Calendar
           mode="range"
           selected={value}
+          defaultMonth={value?.from}
           onSelect={onChange}
           numberOfMonths={isMobile ? 1 : 2}
           autoFocus={!isMobile}

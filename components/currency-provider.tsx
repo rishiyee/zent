@@ -24,15 +24,25 @@ export function CurrencyProvider({
   children: React.ReactNode
 }) {
   const [valuesHidden, setValuesHidden] = React.useState(false)
+  const [privacyReady, setPrivacyReady] = React.useState(false)
 
   React.useEffect(() => {
-    setValuesHidden(window.localStorage.getItem("zent-hide-values") === "true")
+    const hidden = window.localStorage.getItem("zent-hide-values") === "true"
+    setValuesHidden(hidden)
+    document.documentElement.dataset.valuesHidden = String(hidden)
+    setPrivacyReady(true)
   }, [])
+
+  React.useEffect(() => {
+    if (!privacyReady) return
+    delete document.documentElement.dataset.privacyBoot
+  }, [privacyReady])
 
   const toggleValuesHidden = React.useCallback(() => {
     setValuesHidden((current) => {
       const next = !current
       window.localStorage.setItem("zent-hide-values", String(next))
+      document.documentElement.dataset.valuesHidden = String(next)
       return next
     })
   }, [])

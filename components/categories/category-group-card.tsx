@@ -356,7 +356,7 @@ export function CategoryGroupCard({
               <button
                 type="button"
                 onClick={startRename}
-                className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+                className="text-sm text-muted-foreground hover:text-foreground"
               >
                 Edit
               </button>
@@ -493,7 +493,7 @@ export function CategoryGroupCard({
       <div className="border-t px-4 py-2.5">
         <button
           type="button"
-          className="min-h-10 text-sm font-medium text-primary hover:underline sm:min-h-0 sm:text-muted-foreground sm:hover:text-foreground"
+          className="min-h-10 text-sm font-medium text-primary sm:min-h-0 sm:text-muted-foreground sm:hover:text-foreground"
           onClick={() => setAddOpen(true)}
         >
           Create Category

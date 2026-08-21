@@ -6,6 +6,7 @@ export type Transaction = {
   id: string
   date: string
   description: string
+  merchantName?: string | null
   category: string | null
   accountId: string
   type: TransactionType
@@ -30,8 +31,10 @@ export type CategoryRule = {
 
 export const UNCATEGORIZED = "uncategorized"
 
-export function transactionPayeeName(description: string) {
-  return description.trim() || "Unknown payee"
+export function transactionMerchantName(
+  transaction: Pick<Transaction, "merchantName">
+) {
+  return transaction.merchantName?.trim() || "Uncategorized"
 }
 
 export const statuses: TransactionStatus[] = [

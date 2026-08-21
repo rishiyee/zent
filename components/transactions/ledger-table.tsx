@@ -9,7 +9,7 @@ import {
   TransactionAccountOption,
   accountName,
   groupByDate,
-  transactionPayeeName,
+  transactionMerchantName,
 } from "@/lib/transactions"
 import { useCurrency } from "@/components/currency-provider"
 import { Badge } from "@/components/ui/badge"
@@ -44,9 +44,10 @@ export type LedgerSort = "date-desc" | "amount-desc" | "amount-asc"
 
 function formatGroupLabel(date: string) {
   const parsed = new Date(`${date}T00:00:00`)
-  if (isToday(parsed)) return "Today"
-  if (isYesterday(parsed)) return "Yesterday"
-  return format(parsed, "EEEE, MMMM d")
+  const fullDate = format(parsed, "MMMM d, yyyy")
+  if (isToday(parsed)) return `Today, ${fullDate}`
+  if (isYesterday(parsed)) return `Yesterday, ${fullDate}`
+  return format(parsed, "EEEE, MMMM d, yyyy")
 }
 
 function sortWithinGroup(transactions: Transaction[], sort: LedgerSort) {
@@ -116,7 +117,7 @@ export function LedgerTable({
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
           <MoreHorizontal />
-          <span className="sr-only">Actions for {transactionPayeeName(transaction.description)}</span>
+          <span className="sr-only">Actions for {transactionMerchantName(transaction)}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => onRowClick(transaction)}>View details</DropdownMenuItem>
@@ -162,10 +163,10 @@ export function LedgerTable({
                 <div className="overflow-hidden rounded-xl border bg-card">
                   {group.transactions.map((txn) => (
                     <div key={txn.id} data-state={selected[txn.id] && "selected"} role="button" tabIndex={0} onClick={() => onRowClick(txn)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRowClick(txn) } }} className="grid min-h-20 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b px-3 py-3 text-left last:border-b-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-muted/60">
-                      <div onClick={(event) => event.stopPropagation()}><Checkbox checked={!!selected[txn.id]} onCheckedChange={(value) => toggleOne(txn.id, !!value)} aria-label={`Select ${transactionPayeeName(txn.description)}`} /></div>
+                      <div onClick={(event) => event.stopPropagation()}><Checkbox checked={!!selected[txn.id]} onCheckedChange={(value) => toggleOne(txn.id, !!value)} aria-label={`Select ${transactionMerchantName(txn)}`} /></div>
                       <div className="min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="truncate font-medium">{transactionPayeeName(txn.description)}</span>
+                          <span className="truncate font-medium">{transactionMerchantName(txn)}</span>
                           <span className={`shrink-0 font-semibold tabular-nums ${txn.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>{txn.linkedPaymentId ? "" : txn.type === "income" ? "+" : "-"}{format(txn.amount)}</span>
                         </div>
                         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -236,12 +237,12 @@ export function LedgerTable({
                     <Checkbox
                       checked={!!selected[txn.id]}
                       onCheckedChange={(value) => toggleOne(txn.id, !!value)}
-                      aria-label={`Select ${transactionPayeeName(txn.description)}`}
+                      aria-label={`Select ${transactionMerchantName(txn)}`}
                     />
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-medium">{transactionPayeeName(txn.description)}</span>
+                      <span className="font-medium">{transactionMerchantName(txn)}</span>
                       {txn.notes && (
                         <span className="line-clamp-1 text-xs text-muted-foreground">
                           {txn.notes}

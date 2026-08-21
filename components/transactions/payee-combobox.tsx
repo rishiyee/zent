@@ -12,25 +12,35 @@ export function PayeeCombobox({
   merchants,
   placeholder,
   id,
+  disabled = false,
+  allowUncategorized = false,
 }: {
   value: string
   onChange: (value: string) => void
   merchants: string[]
   placeholder?: string
   id?: string
+  disabled?: boolean
+  allowUncategorized?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
   const containerRef = React.useRef<HTMLDivElement>(null)
 
   const filtered = React.useMemo(() => {
     const q = value.trim().toLowerCase()
+    const availableMerchants = [
+      ...(allowUncategorized ? ["Uncategorized"] : []),
+      ...merchants.filter(
+        (merchant) => merchant.toLowerCase() !== "uncategorized"
+      ),
+    ]
     const list = q
-      ? merchants.filter((m) => m.toLowerCase().includes(q))
-      : merchants
+      ? availableMerchants.filter((m) => m.toLowerCase().includes(q))
+      : availableMerchants
     return list.slice(0, 8)
-  }, [value, merchants])
+  }, [value, merchants, allowUncategorized])
 
-  const exactMatch = merchants.some(
+  const exactMatch = (allowUncategorized ? ["Uncategorized", ...merchants] : merchants).some(
     (m) => m.toLowerCase() === value.trim().toLowerCase()
   )
   const showCreate = value.trim().length > 0 && !exactMatch
@@ -58,6 +68,7 @@ export function PayeeCombobox({
         placeholder={placeholder}
         autoComplete="off"
         required
+        disabled={disabled}
       />
       {open && (filtered.length > 0 || showCreate) && (
         <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10">

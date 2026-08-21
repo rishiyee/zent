@@ -60,9 +60,9 @@ export function detectRecurringSuggestions(
 ): RecurringSuggestion[] {
   const groups = new Map<string, Transaction[]>()
   for (const transaction of transactions) {
-    if (!transaction.description.trim()) continue
+    if (!transaction.merchantName?.trim()) continue
     if (transaction.transferToAccountId || transaction.linkedPaymentId) continue
-    const key = `${merchantKey(transaction.description)}:${transaction.type}`
+    const key = `${merchantKey(transaction.merchantName)}:${transaction.type}`
     const list = groups.get(key) ?? []
     list.push(transaction)
     groups.set(key, list)
@@ -87,7 +87,7 @@ export function detectRecurringSuggestions(
     const latest = sorted[sorted.length - 1]
     suggestions.push({
       key,
-      merchantName: latest.description,
+      merchantName: latest.merchantName!,
       transactionType: latest.type,
       amount: latest.amount,
       accountId: latest.accountId,

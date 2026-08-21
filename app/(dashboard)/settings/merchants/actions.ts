@@ -9,8 +9,8 @@ export async function renameMerchant(oldName: string, newName: string) {
   const supabase = await createClient()
   const { error } = await supabase
     .from("transactions")
-    .update({ description: newName })
-    .eq("description", oldName)
+    .update({ merchant_name: newName })
+    .eq("merchant_name", oldName)
   if (error) throw error
 
   const { error: scheduleError } = await supabase
@@ -43,18 +43,32 @@ export async function renameMerchant(oldName: string, newName: string) {
 export async function reassignMerchantToUncategorized(name: string) {
   const merchantName = name.trim()
   if (!merchantName) throw new Error("Merchant is required")
-  if (merchantKey(merchantName) === merchantKey("Uncategorized")) {
-    throw new Error("The Uncategorized merchant cannot be removed")
-  }
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("transactions")
+    .update({ merchant_name: null })
+    .eq("merchant_name", merchantName)
+  if (error) throw error
+
+  revalidatePath("/", "layout")
+  revalidatePath("/settings/merchants")
+  revalidatePath("/recurring")
+  revalidatePath("/transactions")
+}
+
+export async function reassignMerchantsToUncategorized(names: string[]) {
+  const merchantNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))]
+  if (!merchantNames.length) throw new Error("Select at least one merchant")
 
   const supabase = await createClient()
   const { error } = await supabase
     .from("transactions")
-    .update({ description: "Uncategorized" })
-    .eq("description", merchantName)
+    .update({ merchant_name: null })
+    .in("merchant_name", merchantNames)
   if (error) throw error
 
   revalidatePath("/", "layout")
+  revalidatePath("/merchants")
   revalidatePath("/settings/merchants")
   revalidatePath("/recurring")
   revalidatePath("/transactions")

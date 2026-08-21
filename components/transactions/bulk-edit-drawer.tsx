@@ -12,7 +12,6 @@ import {
 import { CategoryGroup } from "@/lib/categories"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import {
   Drawer,
   DrawerClose,
@@ -31,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { CategorySelect } from "@/components/transactions/category-select"
+import { PayeeCombobox } from "@/components/transactions/payee-combobox"
 
 const KEEP = "__keep__"
 
@@ -48,6 +48,7 @@ export function BulkEditDrawer({
   onApply,
   accounts,
   categoryGroups,
+  merchants,
 }: {
   count: number
   open: boolean
@@ -55,6 +56,7 @@ export function BulkEditDrawer({
   onApply: (patch: BulkEditPatch) => void
   accounts: TransactionAccountOption[]
   categoryGroups: CategoryGroup[]
+  merchants: string[]
 }) {
   const [category, setCategory] = React.useState(KEEP)
   const [status, setStatus] = React.useState(KEEP)
@@ -111,7 +113,15 @@ export function BulkEditDrawer({
                 <Checkbox id="bulk-change-payee" checked={changePayee} onCheckedChange={(checked) => setChangePayee(Boolean(checked))} />
                 Change payee / description
               </label>
-              <Input value={payee} onChange={(event) => setPayee(event.target.value)} placeholder="Enter a payee for selected transactions" disabled={!changePayee} aria-label="New payee or description" />
+              <PayeeCombobox
+                id="bulk-payee"
+                value={payee}
+                onChange={setPayee}
+                merchants={merchants}
+                placeholder="Enter or select a payee"
+                disabled={!changePayee}
+                allowUncategorized
+              />
               {changePayee && !payee.trim() && <p className="text-xs text-muted-foreground">Enter a payee before applying changes.</p>}
             </div>
             <div className="flex flex-col gap-2">

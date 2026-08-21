@@ -33,6 +33,13 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("zent-hide-values")==="true"){document.documentElement.dataset.valuesHidden="true";document.documentElement.dataset.privacyBoot="pending"}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"

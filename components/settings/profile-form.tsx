@@ -224,7 +224,7 @@ export function ProfileForm({
               {date ? format(date, "PPP") : "Date"}
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
-              <Calendar mode="single" selected={date} onSelect={setDate} autoFocus />
+              <Calendar mode="single" selected={date} defaultMonth={date} onSelect={setDate} autoFocus />
             </PopoverContent>
           </Popover>
         </Field>
