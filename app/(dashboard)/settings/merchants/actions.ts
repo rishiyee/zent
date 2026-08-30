@@ -9,8 +9,8 @@ export async function renameMerchant(oldName: string, newName: string) {
   const supabase = await createClient()
   const { error } = await supabase
     .from("transactions")
-    .update({ description: newName })
-    .eq("description", oldName)
+    .update({ merchant_name: newName })
+    .eq("merchant_name", oldName)
   if (error) throw error
 
   const { error: scheduleError } = await supabase
@@ -50,8 +50,25 @@ export async function reassignMerchantToUncategorized(name: string) {
   const supabase = await createClient()
   const { error } = await supabase
     .from("transactions")
-    .update({ description: "Uncategorized" })
-    .eq("description", merchantName)
+    .update({ merchant_name: null })
+    .eq("merchant_name", merchantName)
+  if (error) throw error
+
+  revalidatePath("/", "layout")
+  revalidatePath("/settings/merchants")
+  revalidatePath("/recurring")
+  revalidatePath("/transactions")
+}
+
+export async function bulkReassignMerchantsToUncategorized(names: string[]) {
+  const merchantNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))]
+  if (!merchantNames.length) return
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("transactions")
+    .update({ merchant_name: null })
+    .in("merchant_name", merchantNames)
   if (error) throw error
 
   revalidatePath("/", "layout")

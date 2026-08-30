@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { format as formatDate } from "date-fns"
 import { ArrowDownRight, ArrowUpRight, ArrowRight, Building2, CalendarClock, CalendarIcon, Check, MoreHorizontal, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react"
 
-import { reassignMerchantToUncategorized, renameMerchant } from "@/app/(dashboard)/settings/merchants/actions"
+import { bulkReassignMerchantsToUncategorized, reassignMerchantToUncategorized, renameMerchant } from "@/app/(dashboard)/settings/merchants/actions"
 import {
   createRecurringSchedule,
   deleteRecurringSchedule,
@@ -32,6 +32,7 @@ import { CategorySelect } from "@/components/transactions/category-select"
 import { PayeeCombobox } from "@/components/transactions/payee-combobox"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Calendar } from "@/components/ui/calendar"
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -119,7 +120,7 @@ function ScheduleEditor({
           <div className="grid gap-6 overflow-y-auto p-4">
           <section className="grid gap-4">
             <div><h3 className="font-medium">Transaction details</h3><p className="text-xs text-muted-foreground">Choose what appears in your ledger.</p></div>
-            <div className="grid gap-2"><Label htmlFor="recurring-merchant">Payee / description</Label><PayeeCombobox id="recurring-merchant" placeholder="e.g. Netflix or Monthly salary" value={value.merchantName} onChange={(merchantName) => patch({ merchantName })} merchants={merchants} /></div>
+            <div className="grid gap-2"><Label htmlFor="recurring-merchant">Merchant / payee</Label><PayeeCombobox id="recurring-merchant" placeholder="e.g. Netflix or Monthly salary" value={value.merchantName} onChange={(merchantName) => patch({ merchantName })} merchants={merchants} /></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2"><Label>Type</Label><Select items={{ expense: "Expense", income: "Income" }} value={value.transactionType} onValueChange={(v) => v && patch({ transactionType: v as "income" | "expense", category: null })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="expense">Expense</SelectItem><SelectItem value="income">Income</SelectItem></SelectContent></Select></div>
             <div className="grid gap-2"><Label htmlFor="recurring-amount">Amount</Label><Input id="recurring-amount" type="number" min="0.01" step="0.01" value={value.amount || ""} onChange={(e) => patch({ amount: Number(e.target.value) })} required /></div>
@@ -166,6 +167,8 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
   const [actionPending, setActionPending] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<RecurringSchedule | null>(null)
   const [merchantDeleteTarget, setMerchantDeleteTarget] = React.useState<Merchant | null>(null)
+  const [selectedMerchants, setSelectedMerchants] = React.useState<Set<string>>(new Set())
+  const [bulkDeleteOpen, setBulkDeleteOpen] = React.useState(false)
   const [scheduleQuery, setScheduleQuery] = React.useState("")
   const [scheduleStatus, setScheduleStatus] = React.useState<ScheduleStatusFilter>("all")
   const [merchantPage, setMerchantPage] = React.useState(0)
@@ -179,6 +182,8 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
   const merchantPageCount = Math.max(1, Math.ceil(filtered.length / merchantPageSize))
   const safeMerchantPage = Math.min(merchantPage, merchantPageCount - 1)
   const visibleMerchants = filtered.slice(safeMerchantPage * merchantPageSize, (safeMerchantPage + 1) * merchantPageSize)
+  const selectableVisibleNames = visibleMerchants.map((merchant) => merchant.name)
+  const allVisibleSelected = selectableVisibleNames.length > 0 && selectableVisibleNames.every((name) => selectedMerchants.has(name))
   const recurringByMerchant = React.useMemo(() => new Map(schedules.map((schedule) => [schedule.merchantName.toLowerCase(), schedule])), [schedules])
   const suggestedMerchants = React.useMemo(() => new Set(suggestions.map((suggestion) => suggestion.merchantName.toLowerCase())), [suggestions])
   const activeSchedules = schedules.filter((schedule) => schedule.status === "active")
@@ -215,6 +220,42 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
     try { await renameMerchant(editing.name, next); toast.add({ title: "Merchant updated", type: "success" }); setEditing(null); router.refresh() }
     catch (error) { toast.add({ title: error instanceof Error ? error.message : "Something went wrong", type: "error" }) }
     finally { setPending(false) }
+  }
+
+  function toggleMerchant(name: string, checked: boolean) {
+    setSelectedMerchants((current) => {
+      const next = new Set(current)
+      if (checked) next.add(name)
+      else next.delete(name)
+      return next
+    })
+  }
+
+  function toggleVisibleMerchants(checked: boolean) {
+    setSelectedMerchants((current) => {
+      const next = new Set(current)
+      for (const name of selectableVisibleNames) {
+        if (checked) next.add(name)
+        else next.delete(name)
+      }
+      return next
+    })
+  }
+
+  async function removeSelectedMerchants() {
+    const names = [...selectedMerchants]
+    setBulkDeleteOpen(false)
+    setActionPending("bulk-merchants")
+    try {
+      await bulkReassignMerchantsToUncategorized(names)
+      setSelectedMerchants(new Set())
+      toast.add({ title: `${names.length} merchants removed`, type: "success" })
+      router.refresh()
+    } catch (error) {
+      toast.add({ title: error instanceof Error ? error.message : "Could not remove merchants", type: "error" })
+    } finally {
+      setActionPending(null)
+    }
   }
 
   return (
@@ -256,10 +297,11 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
       <section className="rounded-xl border p-5">
         <div><h2 className="text-lg font-semibold">All merchants</h2><p className="mt-1 text-sm text-muted-foreground">Distinct payees from your transaction history.</p></div>
         <div className="my-4 flex flex-wrap items-center gap-2"><Select items={{ count: "Transaction count", name: "Name" }} value={sort} onValueChange={(v) => v && setSort(v as SortKey)}><SelectTrigger className="w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="count">Transaction count</SelectItem><SelectItem value="name">Name</SelectItem></SelectContent></Select><div className="relative ml-auto w-full max-w-64"><Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" /><Input placeholder={`Search ${merchants.length} merchants…`} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" /></div></div>
+        {filtered.length > 0 && <div className="mb-2 flex min-h-9 items-center gap-3 rounded-lg bg-muted/40 px-3 py-2"><Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => toggleVisibleMerchants(Boolean(checked))} aria-label="Select all merchants on this page" /><span className="text-sm text-muted-foreground">{selectedMerchants.size ? `${selectedMerchants.size} selected` : `Select this page (${visibleMerchants.length})`}</span>{selectedMerchants.size > 0 && <div className="ml-auto flex items-center gap-2"><Button size="sm" variant="ghost" onClick={() => setSelectedMerchants(new Set())}>Clear</Button><Button size="sm" variant="destructive" disabled={actionPending === "bulk-merchants"} onClick={() => setBulkDeleteOpen(true)}><Trash2 />Remove selected</Button></div>}</div>}
         <div className="divide-y">{filtered.length ? visibleMerchants.map((merchant) => {
           const recurring = recurringByMerchant.get(merchant.name.toLowerCase())
           const suggested = suggestedMerchants.has(merchant.name.toLowerCase())
-          return <div key={merchant.name} className="flex items-center gap-3 py-3"><div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground"><Building2 className="size-4" /></div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><Link href={`/merchants/${encodeURIComponent(merchant.name)}`} className="truncate font-medium hover:underline">{merchant.name}</Link>{recurring && <Badge variant={recurring.status === "active" ? "secondary" : "outline"}>{recurring.status === "active" ? "Active" : "Paused"}</Badge>}{!recurring && suggested && <Badge variant="outline">Suggested</Badge>}</div><p className="text-xs text-muted-foreground">{merchant.count} transaction{merchant.count === 1 ? "" : "s"}</p></div><Button variant="ghost" size="sm" render={<Link href={`/merchants/${encodeURIComponent(merchant.name)}`} />}><span className="hidden sm:inline">View</span><ArrowRight /></Button><Button variant="outline" size="sm" onClick={() => recurring ? editSchedule(recurring) : createForMerchant(merchant.name)}><CalendarClock />{recurring ? "Manage" : "Recurring"}</Button><Button variant="ghost" size="icon-sm" onClick={() => { setEditing(merchant); setDraft(merchant.name) }}><Pencil /><span className="sr-only">Rename merchant</span></Button>{merchant.name.toLowerCase() !== "uncategorized" && <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" onClick={() => setMerchantDeleteTarget(merchant)}><Trash2 /><span className="sr-only">Remove {merchant.name}</span></Button>}</div>
+          return <div key={merchant.name} className="flex items-center gap-3 py-3"><Checkbox checked={selectedMerchants.has(merchant.name)} onCheckedChange={(checked) => toggleMerchant(merchant.name, Boolean(checked))} aria-label={`Select ${merchant.name}`} /><div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground"><Building2 className="size-4" /></div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><Link href={`/merchants/${encodeURIComponent(merchant.name)}`} className="truncate font-medium hover:underline">{merchant.name}</Link>{recurring && <Badge variant={recurring.status === "active" ? "secondary" : "outline"}>{recurring.status === "active" ? "Active" : "Paused"}</Badge>}{!recurring && suggested && <Badge variant="outline">Suggested</Badge>}</div><p className="text-xs text-muted-foreground">{merchant.count} transaction{merchant.count === 1 ? "" : "s"}</p></div><Button variant="ghost" size="sm" nativeButton={false} render={<Link href={`/merchants/${encodeURIComponent(merchant.name)}`} />}><span className="hidden sm:inline">View</span><ArrowRight /></Button><Button variant="outline" size="sm" onClick={() => recurring ? editSchedule(recurring) : createForMerchant(merchant.name)}><CalendarClock />{recurring ? "Manage" : "Recurring"}</Button><Button variant="ghost" size="icon-sm" onClick={() => { setEditing(merchant); setDraft(merchant.name) }}><Pencil /><span className="sr-only">Rename merchant</span></Button><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" onClick={() => setMerchantDeleteTarget(merchant)}><Trash2 /><span className="sr-only">Remove {merchant.name}</span></Button></div>
         }) : <p className="py-8 text-center text-sm text-muted-foreground">{merchants.length ? "No merchants match your search." : "No transactions yet."}</p>}</div>
         {filtered.length > 10 && <DataPagination page={safeMerchantPage} pageSize={merchantPageSize} total={filtered.length} onPageChange={setMerchantPage} onPageSizeChange={(size) => { setMerchantPageSize(size); setMerchantPage(0) }} />}
       </section>
@@ -269,6 +311,7 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
       <ScheduleEditor editor={editor} accounts={accounts} categoryGroups={categoryGroups} merchants={merchants.map((merchant) => merchant.name)} onChange={setEditor} onClose={() => setEditor(null)} onSaved={refresh} />
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete recurring schedule?</AlertDialogTitle><AlertDialogDescription>Future transactions for {deleteTarget?.merchantName} will no longer be created. Transactions already added to your ledger will be kept.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep schedule</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { if (!deleteTarget) return; const target = deleteTarget; setDeleteTarget(null); void run(target.id, deleteRecurringSchedule(target.id), "Schedule deleted") }}>Delete schedule</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
       <AlertDialog open={!!merchantDeleteTarget} onOpenChange={(open) => !open && setMerchantDeleteTarget(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Move transactions to Uncategorized?</AlertDialogTitle><AlertDialogDescription>All {merchantDeleteTarget?.count ?? 0} transaction{merchantDeleteTarget?.count === 1 ? "" : "s"} for &ldquo;{merchantDeleteTarget?.name}&rdquo; will be reassigned to the Uncategorized payee. Amounts, categories, dates, and balances will not change. Any recurring schedules will be preserved.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep merchant</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { if (!merchantDeleteTarget) return; const target = merchantDeleteTarget; setMerchantDeleteTarget(null); void run(`merchant:${target.name}`, reassignMerchantToUncategorized(target.name), "Transactions moved to Uncategorized") }}>Move transactions</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove {selectedMerchants.size} selected merchants?</AlertDialogTitle><AlertDialogDescription>The merchant/payee assignment will be cleared from every matching transaction. Amounts, descriptions, notes, categories, dates, balances, and recurring schedules will be preserved.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void removeSelectedMerchants()}>Remove merchants</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}><DialogContent><DialogHeader><DialogTitle>Edit merchant</DialogTitle><DialogDescription>Renames this payee across its transactions and recurring schedules.</DialogDescription></DialogHeader><form onSubmit={submitRename} className="flex flex-col gap-4"><Input value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus /><DialogFooter><DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose><Button type="submit" disabled={pending || !draft.trim()}>{pending ? "Saving…" : "Save"}</Button></DialogFooter></form></DialogContent></Dialog>
     </div>
   )
