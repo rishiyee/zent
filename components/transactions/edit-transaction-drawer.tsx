@@ -25,7 +25,7 @@ import {
 function toFormValue(txn: Transaction): TransactionFormValue {
   return {
     date: new Date(`${txn.date}T00:00:00`),
-    description: txn.description,
+    description: txn.merchantName ?? "",
     category: txn.category ?? UNCATEGORIZED,
     accountId: txn.accountId,
     type: txn.type,
@@ -76,7 +76,7 @@ export function EditTransactionDrawer({
 
     onSave(transaction.id, {
       date: format(form.date ?? new Date(), "yyyy-MM-dd"),
-      description: form.description.trim(),
+      merchantName: form.description.trim(),
       category: form.category === UNCATEGORIZED ? null : form.category,
       accountId: form.accountId,
       type: form.type,

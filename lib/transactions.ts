@@ -5,6 +5,7 @@ export type TransactionSource = "synced" | "manual"
 export type Transaction = {
   id: string
   date: string
+  merchantName: string | null
   description: string
   category: string | null
   accountId: string
@@ -30,8 +31,8 @@ export type CategoryRule = {
 
 export const UNCATEGORIZED = "uncategorized"
 
-export function transactionPayeeName(description: string) {
-  return description.trim() || "Unknown payee"
+export function transactionPayeeName(transaction: Pick<Transaction, "merchantName" | "description">) {
+  return transaction.merchantName?.trim() || "Unknown payee"
 }
 
 export const statuses: TransactionStatus[] = [

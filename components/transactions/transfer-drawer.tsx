@@ -95,6 +95,7 @@ export function TransferDrawer({
     } else {
       onSave?.({
         date: format(date, "yyyy-MM-dd"),
+        merchantName: null,
         description: `Transfer to ${toName}`,
         category: "Transfer",
         accountId: fromAccountId,

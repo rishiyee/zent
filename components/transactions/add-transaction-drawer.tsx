@@ -121,6 +121,7 @@ export function AddTransactionDrawer({
 
     onAdd({
       date: format(form.date ?? new Date(), "yyyy-MM-dd"),
+      merchantName: form.description.trim(),
       description: form.description.trim(),
       category,
       accountId: form.accountId,

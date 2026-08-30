@@ -55,6 +55,7 @@ export async function addTransaction(transaction: Omit<Transaction, "id">) {
     .from("transactions")
     .insert({
       date: transaction.date,
+      merchant_name: transaction.merchantName,
       description: transaction.description,
       category: transaction.category,
       account_id: dbAccountId,
@@ -104,6 +105,7 @@ export async function updateTransaction(id: string, patch: Partial<Transaction>)
 
   const dbPatch: Record<string, unknown> = {}
   if (patch.date !== undefined) dbPatch.date = patch.date
+  if (patch.merchantName !== undefined) dbPatch.merchant_name = patch.merchantName
   if (patch.description !== undefined) dbPatch.description = patch.description
   if (patch.category !== undefined) dbPatch.category = patch.category
   if (patch.accountId !== undefined) dbPatch.account_id = toDbAccountId(patch.accountId)
@@ -211,7 +213,7 @@ export async function bulkUpdateTransactions(
   const supabase = await createClient()
 
   const dbPatch: Record<string, unknown> = {}
-  if (patch.description !== undefined) dbPatch.description = patch.description.trim()
+  if (patch.description !== undefined) dbPatch.merchant_name = patch.description.trim() || null
   if (patch.category !== undefined) dbPatch.category = patch.category
   if (patch.status !== undefined) dbPatch.status = patch.status
   if (patch.accountId !== undefined) dbPatch.account_id = toDbAccountId(patch.accountId)
@@ -273,6 +275,7 @@ export async function importTransactions(
   const { error } = await supabase.from("transactions").insert(
     rows.map((row) => ({
       date: row.date,
+      merchant_name: row.description,
       description: row.description,
       category: row.category,
       account_id: dbAccountId,

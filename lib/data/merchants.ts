@@ -9,7 +9,7 @@ export type Merchant = {
 export async function getMerchants(): Promise<Merchant[]> {
   const supabase = await createClient()
   const [{ data, error }, { data: hidden, error: hiddenError }] = await Promise.all([
-    supabase.from("transactions").select("description"),
+    supabase.from("transactions").select("merchant_name"),
     supabase.from("hidden_merchants").select("merchant_key"),
   ])
   if (error) throw error
@@ -18,9 +18,10 @@ export async function getMerchants(): Promise<Merchant[]> {
   const hiddenKeys = new Set((hidden ?? []).map((row) => row.merchant_key))
   const counts = new Map<string, number>()
   for (const row of data ?? []) {
-    if (!row.description.trim()) continue
-    if (hiddenKeys.has(merchantKey(row.description))) continue
-    counts.set(row.description, (counts.get(row.description) ?? 0) + 1)
+    const name = row.merchant_name?.trim()
+    if (!name) continue
+    if (hiddenKeys.has(merchantKey(name))) continue
+    counts.set(name, (counts.get(name) ?? 0) + 1)
   }
 
   return Array.from(counts, ([name, count]) => ({ name, count })).sort(

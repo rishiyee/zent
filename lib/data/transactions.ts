@@ -4,6 +4,7 @@ import { CategoryRule, Transaction } from "@/lib/transactions"
 type TransactionRow = {
   id: string
   date: string
+  merchant_name: string | null
   description: string
   category: string | null
   account_id: string | null
@@ -23,6 +24,7 @@ function toTransaction(row: TransactionRow): Transaction {
   return {
     id: row.id,
     date: row.date,
+    merchantName: row.merchant_name,
     description: row.description,
     category: row.category,
     accountId: row.account_id ?? "CASH",
