@@ -78,7 +78,7 @@ export function TransactionDetailSheet({
         {transaction && (
           <>
             <SheetHeader>
-              <SheetTitle>{transactionPayeeName(transaction.description)}</SheetTitle>
+              <SheetTitle>{transactionPayeeName(transaction)}</SheetTitle>
               <SheetDescription>
                 {dateFormatter.format(new Date(`${transaction.date}T00:00:00`))}
               </SheetDescription>

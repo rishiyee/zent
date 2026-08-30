@@ -44,9 +44,10 @@ export type LedgerSort = "date-desc" | "amount-desc" | "amount-asc"
 
 function formatGroupLabel(date: string) {
   const parsed = new Date(`${date}T00:00:00`)
-  if (isToday(parsed)) return "Today"
-  if (isYesterday(parsed)) return "Yesterday"
-  return format(parsed, "EEEE, MMMM d")
+  const fullDate = format(parsed, "MMMM d, yyyy")
+  if (isToday(parsed)) return `Today, ${fullDate}`
+  if (isYesterday(parsed)) return `Yesterday, ${fullDate}`
+  return format(parsed, "EEEE, MMMM d, yyyy")
 }
 
 function sortWithinGroup(transactions: Transaction[], sort: LedgerSort) {
@@ -81,6 +82,7 @@ export function LedgerTable({
   const { format } = useCurrency()
   const [page, setPage] = React.useState(0)
   const [pageSize, setPageSize] = React.useState(25)
+  const [openContextMenuId, setOpenContextMenuId] = React.useState<string | null>(null)
   const pageCount = Math.max(1, Math.ceil(data.length / pageSize))
   const safePage = Math.min(page, pageCount - 1)
   const pageData = React.useMemo(() => data.slice(safePage * pageSize, (safePage + 1) * pageSize), [data, pageSize, safePage])
@@ -116,7 +118,7 @@ export function LedgerTable({
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
           <MoreHorizontal />
-          <span className="sr-only">Actions for {transactionPayeeName(transaction.description)}</span>
+          <span className="sr-only">Actions for {transactionPayeeName(transaction)}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => onRowClick(transaction)}>View details</DropdownMenuItem>
@@ -131,13 +133,18 @@ export function LedgerTable({
   }
 
   function RowContextMenu({ transaction }: { transaction: Transaction }) {
+    function runContextAction(action: () => void) {
+      setOpenContextMenuId(null)
+      action()
+    }
+
     return <ContextMenuContent>
-      <ContextMenuItem onClick={() => onRowClick(transaction)}>View details</ContextMenuItem>
-      {!transaction.linkedPaymentId && <ContextMenuItem onClick={() => onEdit(transaction)}>Edit transaction</ContextMenuItem>}
-      {!transaction.linkedPaymentId && !transaction.transferToAccountId && <ContextMenuItem onClick={() => onSplit(transaction)}>Split transaction</ContextMenuItem>}
-      {!transaction.linkedPaymentId && transaction.status !== "reviewed" && <ContextMenuItem onClick={() => onMarkReviewed(transaction.id)}>Mark as reviewed</ContextMenuItem>}
+      <ContextMenuItem onClick={() => runContextAction(() => onRowClick(transaction))}>View details</ContextMenuItem>
+      {!transaction.linkedPaymentId && <ContextMenuItem onClick={() => runContextAction(() => onEdit(transaction))}>Edit transaction</ContextMenuItem>}
+      {!transaction.linkedPaymentId && !transaction.transferToAccountId && <ContextMenuItem onClick={() => runContextAction(() => onSplit(transaction))}>Split transaction</ContextMenuItem>}
+      {!transaction.linkedPaymentId && transaction.status !== "reviewed" && <ContextMenuItem onClick={() => runContextAction(() => onMarkReviewed(transaction.id))}>Mark as reviewed</ContextMenuItem>}
       {!transaction.linkedPaymentId && <ContextMenuSeparator />}
-      {!transaction.linkedPaymentId && <ContextMenuItem variant="destructive" onClick={() => onDelete(transaction.id)}>Delete transaction</ContextMenuItem>}
+      {!transaction.linkedPaymentId && <ContextMenuItem variant="destructive" onClick={() => runContextAction(() => onDelete(transaction.id))}>Delete transaction</ContextMenuItem>}
     </ContextMenuContent>
   }
 
@@ -162,10 +169,10 @@ export function LedgerTable({
                 <div className="overflow-hidden rounded-xl border bg-card">
                   {group.transactions.map((txn) => (
                     <div key={txn.id} data-state={selected[txn.id] && "selected"} role="button" tabIndex={0} onClick={() => onRowClick(txn)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRowClick(txn) } }} className="grid min-h-20 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b px-3 py-3 text-left last:border-b-0 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-muted/60">
-                      <div onClick={(event) => event.stopPropagation()}><Checkbox checked={!!selected[txn.id]} onCheckedChange={(value) => toggleOne(txn.id, !!value)} aria-label={`Select ${transactionPayeeName(txn.description)}`} /></div>
+                      <div onClick={(event) => event.stopPropagation()}><Checkbox checked={!!selected[txn.id]} onCheckedChange={(value) => toggleOne(txn.id, !!value)} aria-label={`Select ${transactionPayeeName(txn)}`} /></div>
                       <div className="min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="truncate font-medium">{transactionPayeeName(txn.description)}</span>
+                          <span className="truncate font-medium">{transactionPayeeName(txn)}</span>
                           <span className={`shrink-0 font-semibold tabular-nums ${txn.type === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>{txn.linkedPaymentId ? "" : txn.type === "income" ? "+" : "-"}{format(txn.amount)}</span>
                         </div>
                         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -225,7 +232,11 @@ export function LedgerTable({
                 <TableCell className="py-1.5" />
               </TableRow>,
               ...group.transactions.map((txn) => (
-                <ContextMenu key={txn.id}>
+                <ContextMenu
+                  key={txn.id}
+                  open={openContextMenuId === txn.id}
+                  onOpenChange={(open) => setOpenContextMenuId(open ? txn.id : null)}
+                >
                 <ContextMenuTrigger
                   render={<TableRow />}
                   data-state={selected[txn.id] && "selected"}
@@ -236,12 +247,12 @@ export function LedgerTable({
                     <Checkbox
                       checked={!!selected[txn.id]}
                       onCheckedChange={(value) => toggleOne(txn.id, !!value)}
-                      aria-label={`Select ${transactionPayeeName(txn.description)}`}
+                      aria-label={`Select ${transactionPayeeName(txn)}`}
                     />
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-medium">{transactionPayeeName(txn.description)}</span>
+                      <span className="font-medium">{transactionPayeeName(txn)}</span>
                       {txn.notes && (
                         <span className="line-clamp-1 text-xs text-muted-foreground">
                           {txn.notes}

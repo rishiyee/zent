@@ -31,11 +31,11 @@ import { TransferDrawer } from "@/components/transactions/transfer-drawer"
 function matchesFilters(txn: Transaction, filters: LedgerFilters) {
   if (filters.search) {
     const q = filters.search.toLowerCase()
-    const haystack = `${txn.description} ${txn.notes ?? ""}`.toLowerCase()
+    const haystack = `${txn.merchantName ?? ""} ${txn.description} ${txn.notes ?? ""}`.toLowerCase()
     if (!haystack.includes(q)) return false
   }
 
-  if (filters.payees.length && !filters.payees.includes(txn.description)) {
+  if (filters.payees.length && (!txn.merchantName || !filters.payees.includes(txn.merchantName))) {
     return false
   }
 
@@ -163,7 +163,15 @@ export function TransactionsPageContent({
   }
 
   function handleSaveEdit(id: string, patch: Partial<Transaction>) {
-    void notify(updateTransaction(id, patch), "Transaction updated").then(invalidate)
+    const previous = queryClient.getQueryData<Transaction[]>(queryKeys.transactions)
+    queryClient.setQueryData<Transaction[]>(queryKeys.transactions, (current) =>
+      current?.map((transaction) =>
+        transaction.id === id ? { ...transaction, ...patch } : transaction
+      )
+    )
+    void notify(updateTransaction(id, patch), "Transaction updated")
+      .then(invalidate)
+      .catch(() => queryClient.setQueryData(queryKeys.transactions, previous))
   }
 
   async function handleMarkReviewed(id: string) {
@@ -252,6 +260,7 @@ export function TransactionsPageContent({
         accounts={accounts}
       />
       <EditTransactionDrawer
+        key={editTransaction ? `${editTransaction.id}:${editTransaction.date}` : "closed"}
         transaction={editTransaction}
         open={!!editId}
         onOpenChange={(open) => !open && setEditId(null)}

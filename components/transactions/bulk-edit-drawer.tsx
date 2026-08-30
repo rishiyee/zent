@@ -109,9 +109,9 @@ export function BulkEditDrawer({
             <div className="flex flex-col gap-2 rounded-lg border p-3">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium" htmlFor="bulk-change-payee">
                 <Checkbox id="bulk-change-payee" checked={changePayee} onCheckedChange={(checked) => setChangePayee(Boolean(checked))} />
-                Change payee / description
+              Change merchant / payee
               </label>
-              <Input value={payee} onChange={(event) => setPayee(event.target.value)} placeholder="Enter a payee for selected transactions" disabled={!changePayee} aria-label="New payee or description" />
+              <Input value={payee} onChange={(event) => setPayee(event.target.value)} placeholder="Enter a merchant or payee" disabled={!changePayee} aria-label="New merchant or payee" />
               {changePayee && !payee.trim() && <p className="text-xs text-muted-foreground">Enter a payee before applying changes.</p>}
             </div>
             <div className="flex flex-col gap-2">

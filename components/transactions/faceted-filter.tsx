@@ -39,6 +39,10 @@ export function FacetedFilter({
   }
 
   const selectedOptions = options.filter((option) => selectedSet.has(option.value))
+  const orderedOptions = [
+    ...selectedOptions,
+    ...options.filter((option) => !selectedSet.has(option.value)),
+  ]
 
   return (
     <Popover>
@@ -79,7 +83,7 @@ export function FacetedFilter({
           <CommandList>
             <CommandEmpty>No results.</CommandEmpty>
             <CommandGroup>
-              {options.map((option) => (
+              {orderedOptions.map((option) => (
                 <CommandItem
                   key={option.value}
                   data-checked={selectedSet.has(option.value)}
