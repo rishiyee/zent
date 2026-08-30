@@ -134,7 +134,7 @@ export function AccountDetailSheet({
                   </p>
                 </div>
                 {accountTransactions.length > 0 && (
-                  <Button variant="ghost" size="sm" render={<Link href={`/transactions?account=${account.id}`} />}>
+                  <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={`/transactions?account=${account.id}`} />}>
                     View all
                     <ArrowRight />
                   </Button>
