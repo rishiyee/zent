@@ -12,6 +12,7 @@ import { getCategoryGroups } from "@/lib/data/categories";
 import { getMerchants } from "@/lib/data/merchants";
 import { getCategoryRules } from "@/lib/data/transactions";
 import { withDataRetry } from "@/lib/data/with-retry";
+import { isInvalidJwtError } from "@/lib/supabase/errors";
 
 export default async function DashboardLayout({
   children,
@@ -27,12 +28,19 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  const [accounts, categoryGroups, merchants, rules] = await Promise.all([
-    withDataRetry(getAccounts),
-    withDataRetry(getCategoryGroups),
-    withDataRetry(getMerchants),
-    withDataRetry(getCategoryRules),
-  ]);
+  let dashboardData;
+  try {
+    dashboardData = await Promise.all([
+      withDataRetry(getAccounts),
+      withDataRetry(getCategoryGroups),
+      withDataRetry(getMerchants),
+      withDataRetry(getCategoryRules),
+    ]);
+  } catch (error) {
+    if (isInvalidJwtError(error)) redirect("/auth/reset-session");
+    throw error;
+  }
+  const [accounts, categoryGroups, merchants, rules] = dashboardData;
 
   return (
     <CurrencyProvider
