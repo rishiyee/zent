@@ -83,6 +83,26 @@ export function LedgerTable({
   const [page, setPage] = React.useState(0)
   const [pageSize, setPageSize] = React.useState(25)
   const [openContextMenuId, setOpenContextMenuId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (openContextMenuId === null) return
+
+    function closeOnOutsidePointerDown(event: PointerEvent) {
+      const target = event.target
+      if (
+        target instanceof Element &&
+        target.closest('[data-slot="context-menu-content"]')
+      ) {
+        return
+      }
+      setOpenContextMenuId(null)
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointerDown, true)
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsidePointerDown, true)
+  }, [openContextMenuId])
+
   const pageCount = Math.max(1, Math.ceil(data.length / pageSize))
   const safePage = Math.min(page, pageCount - 1)
   const pageData = React.useMemo(() => data.slice(safePage * pageSize, (safePage + 1) * pageSize), [data, pageSize, safePage])
@@ -235,7 +255,11 @@ export function LedgerTable({
                 <ContextMenu
                   key={txn.id}
                   open={openContextMenuId === txn.id}
-                  onOpenChange={(open) => setOpenContextMenuId(open ? txn.id : null)}
+                  onOpenChange={(open) =>
+                    setOpenContextMenuId((current) =>
+                      open ? txn.id : current === txn.id ? null : current
+                    )
+                  }
                 >
                 <ContextMenuTrigger
                   render={<TableRow />}
@@ -295,7 +319,9 @@ export function LedgerTable({
                     <TransactionActions transaction={txn} />
                   </TableCell>
                 </ContextMenuTrigger>
-                <RowContextMenu transaction={txn} />
+                {openContextMenuId === txn.id ? (
+                  <RowContextMenu transaction={txn} />
+                ) : null}
                 </ContextMenu>
               )),
             ])

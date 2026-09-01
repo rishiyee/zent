@@ -3,6 +3,7 @@
 import * as React from "react"
 import { format } from "date-fns"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { calculateExpression } from "@/lib/calculator"
 
 import { Transaction, TransactionAccountOption } from "@/lib/transactions"
 import { CategoryGroup } from "@/lib/categories"
@@ -71,8 +72,8 @@ export function EditTransactionDrawer({
     event.preventDefault()
     if (!transaction || !form) return
 
-    const amount = Number.parseFloat(form.amount)
-    if (!form.description.trim() || Number.isNaN(amount) || amount <= 0) return
+    const amount = calculateExpression(form.amount)
+    if (!form.description.trim() || amount === null || amount <= 0) return
 
     onSave(transaction.id, {
       date: format(form.date ?? new Date(), "yyyy-MM-dd"),
