@@ -20,6 +20,20 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Zent — Finance Dashboard",
   description: "Track expenses, income, and transactions.",
+  openGraph: {
+    title: "Zent — Finance Dashboard",
+    description: "Track expenses, income, and transactions.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Zent — Finance Dashboard",
+    description: "Track expenses, income, and transactions.",
+  },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
