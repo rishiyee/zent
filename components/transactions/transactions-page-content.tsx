@@ -28,6 +28,28 @@ import { SplitTransactionDialog } from "@/components/transactions/split-transact
 import { TransactionDetailSheet } from "@/components/transactions/transaction-detail-sheet"
 import { TransferDrawer } from "@/components/transactions/transfer-drawer"
 
+const LEDGER_STATE_KEY = "zent-transaction-ledger-state"
+
+function restoreLedgerState(value: string): { filters: LedgerFilters; sort: LedgerSort } | null {
+  try {
+    const parsed = JSON.parse(value) as { filters?: LedgerFilters & { dateRange?: { from?: string; to?: string } }; sort?: LedgerSort }
+    if (!parsed.filters) return null
+    return {
+      filters: {
+        ...emptyLedgerFilters(),
+        ...parsed.filters,
+        dateRange: parsed.filters.dateRange?.from ? {
+          from: new Date(parsed.filters.dateRange.from),
+          to: parsed.filters.dateRange.to ? new Date(parsed.filters.dateRange.to) : undefined,
+        } : undefined,
+      },
+      sort: parsed.sort ?? "date-desc",
+    }
+  } catch {
+    return null
+  }
+}
+
 function matchesFilters(txn: Transaction, filters: LedgerFilters) {
   if (filters.search) {
     const q = filters.search.toLowerCase()
@@ -35,7 +57,8 @@ function matchesFilters(txn: Transaction, filters: LedgerFilters) {
     if (!haystack.includes(q)) return false
   }
 
-  if (filters.payees.length && (!txn.merchantName || !filters.payees.includes(txn.merchantName))) {
+  const payee = txn.merchantName?.trim() || "Uncategorized"
+  if (filters.payees.length && !filters.payees.includes(payee)) {
     return false
   }
 
@@ -108,6 +131,7 @@ export function TransactionsPageContent({
         : [],
   }))
   const [sort, setSort] = React.useState<LedgerSort>("date-desc")
+  const [ledgerStateReady, setLedgerStateReady] = React.useState(false)
   const [selected, setSelected] = React.useState<Record<string, boolean>>({})
   const [bulkEditOpen, setBulkEditOpen] = React.useState(false)
   const [detailId, setDetailId] = React.useState<string | null>(() =>
@@ -119,6 +143,23 @@ export function TransactionsPageContent({
   const [editId, setEditId] = React.useState<string | null>(null)
   const [transferEditId, setTransferEditId] = React.useState<string | null>(null)
   const [splitId, setSplitId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    const restored = restoreLedgerState(window.sessionStorage.getItem(LEDGER_STATE_KEY) ?? "")
+    if (restored) {
+      setFilters((current) => ({
+        ...restored.filters,
+        accountIds: initialAccountId && accounts.some((account) => account.id === initialAccountId) ? [initialAccountId] : restored.filters.accountIds,
+      }))
+      setSort(restored.sort)
+    }
+    setLedgerStateReady(true)
+  }, [accounts, initialAccountId])
+
+  React.useEffect(() => {
+    if (!ledgerStateReady) return
+    window.sessionStorage.setItem(LEDGER_STATE_KEY, JSON.stringify({ filters, sort }))
+  }, [filters, ledgerStateReady, sort])
 
   const filtered = React.useMemo(
     () => transactions.filter((txn) => matchesFilters(txn, filters)),
@@ -283,6 +324,7 @@ export function TransactionsPageContent({
         onApply={handleBulkApply}
         accounts={accounts}
         categoryGroups={categoryGroups}
+        merchants={merchants}
       />
       <SplitTransactionDialog
         transaction={splitTransactionRecord}

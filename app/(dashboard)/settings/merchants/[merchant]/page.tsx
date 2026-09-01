@@ -13,7 +13,7 @@ export default async function MerchantDetailPage({ params }: { params: Promise<{
   const { merchant } = await params
   const name = decodeURIComponent(merchant)
   const [allTransactions, accounts] = await Promise.all([getTransactions(), getAccounts()])
-  const transactions = allTransactions.filter((transaction) => transaction.merchantName?.toLocaleLowerCase() === name.toLocaleLowerCase())
+  const transactions = allTransactions.filter((transaction) => (transaction.merchantName?.trim() || "Uncategorized").toLocaleLowerCase() === name.toLocaleLowerCase())
   if (!transactions.length) notFound()
 
   return <>

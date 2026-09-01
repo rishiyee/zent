@@ -94,6 +94,7 @@ export function TransactionFormFields({
           value={value.description}
           onChange={(description) => onChange({ description })}
           merchants={merchants}
+          allowUncategorized
         />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -148,6 +149,7 @@ export function TransactionFormFields({
               <Calendar
                 mode="single"
                 selected={value.date}
+                defaultMonth={value.date}
                 onSelect={(date) => onChange({ date })}
                 autoFocus
               />

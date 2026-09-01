@@ -18,9 +18,8 @@ export async function getMerchants(): Promise<Merchant[]> {
   const hiddenKeys = new Set((hidden ?? []).map((row) => row.merchant_key))
   const counts = new Map<string, number>()
   for (const row of data ?? []) {
-    const name = row.merchant_name?.trim()
-    if (!name) continue
-    if (hiddenKeys.has(merchantKey(name))) continue
+    const name = row.merchant_name?.trim() || "Uncategorized"
+    if (name !== "Uncategorized" && hiddenKeys.has(merchantKey(name))) continue
     counts.set(name, (counts.get(name) ?? 0) + 1)
   }
 

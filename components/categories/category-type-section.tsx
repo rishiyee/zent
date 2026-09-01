@@ -61,7 +61,7 @@ export function CategoryTypeSection({
             render={
               <button
                 type="button"
-                className="text-sm font-medium text-primary hover:underline"
+                className="text-sm font-medium text-primary"
               />
             }
           >

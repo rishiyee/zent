@@ -31,8 +31,10 @@ export type CategoryRule = {
 
 export const UNCATEGORIZED = "uncategorized"
 
-export function transactionPayeeName(transaction: Pick<Transaction, "merchantName" | "description">) {
-  return transaction.merchantName?.trim() || "Unknown payee"
+export function transactionMerchantName(
+  transaction: Pick<Transaction, "merchantName">
+) {
+  return transaction.merchantName?.trim() || "Uncategorized"
 }
 
 export const statuses: TransactionStatus[] = [

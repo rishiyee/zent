@@ -141,6 +141,7 @@ export function RecordPaymentDrawer({
                       <Calendar
                         mode="single"
                         selected={date}
+                        defaultMonth={date}
                         onSelect={setDate}
                         autoFocus
                       />
