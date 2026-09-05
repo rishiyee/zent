@@ -111,7 +111,7 @@ function ScheduleEditor({
 
   return (
     <Drawer open swipeDirection={isMobile ? "down" : "right"} showSwipeHandle={isMobile} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent className="[--drawer-content-width:min(32rem,100vw)]">
+      <DrawerContent className="max-h-[calc(100dvh-0.5rem)] [--drawer-content-width:min(32rem,100vw)]">
         <DrawerHeader className="border-b p-4 text-left">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><CalendarClock className="size-5" /></div>
@@ -119,7 +119,7 @@ function ScheduleEditor({
           </div>
         </DrawerHeader>
         <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid gap-6 overflow-y-auto p-4">
+          <div className="grid gap-5 overflow-y-auto overscroll-contain p-4 pb-8 [-webkit-overflow-scrolling:touch] sm:gap-6">
           <section className="grid gap-4">
             <div><h3 className="font-medium">Transaction details</h3><p className="text-xs text-muted-foreground">Choose what appears in your ledger.</p></div>
             <div className="grid gap-2"><Label htmlFor="recurring-merchant">Payee / description</Label><PayeeCombobox id="recurring-merchant" placeholder="e.g. Netflix or Monthly salary" value={value.merchantName} onChange={(merchantName) => patch({ merchantName })} merchants={merchants} /></div>
@@ -139,7 +139,7 @@ function ScheduleEditor({
           </section>
           {value.amount > 0 && value.nextDate && <div className="flex items-start gap-3 rounded-xl border bg-muted/40 p-4"><div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="size-4" /></div><div className="min-w-0"><p className="text-sm font-medium">Next transaction</p><p className="mt-0.5 text-sm leading-relaxed text-muted-foreground"><span className="font-medium text-foreground">{format(value.amount)}</span> for {value.merchantName || "this payee"} on {dateFormatter.format(new Date(`${value.nextDate}T12:00:00`))}. Repeats {cadenceLabels[value.cadence].toLowerCase()}.</p></div></div>}
           </div>
-          <DrawerFooter className="border-t bg-background p-4">
+          <DrawerFooter className="border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] [&_button]:h-11">
             <Button type="submit" disabled={pending || !value.merchantName.trim() || value.amount <= 0}>{pending ? "Saving…" : "Save schedule"}</Button>
             <DrawerClose render={<Button type="button" variant="outline" />}>Cancel</DrawerClose>
           </DrawerFooter>
@@ -212,7 +212,10 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
   function toggleVisibleMerchants(checked: boolean) {
     setSelectedMerchants((current) => {
       const next = { ...current }
-      for (const merchant of selectableVisibleMerchants) checked ? next[merchant.name] = true : delete next[merchant.name]
+      for (const merchant of selectableVisibleMerchants) {
+        if (checked) next[merchant.name] = true
+        else delete next[merchant.name]
+      }
       return next
     })
   }
@@ -244,7 +247,7 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
   }
 
   return (
-    <div className="flex min-w-0 w-full flex-col gap-6">
+    <div className="flex min-w-0 w-full flex-col gap-4 sm:gap-6">
       {!recurringOnly && !hideHeader && <div className="flex flex-col gap-1">
         <h2 className="text-xl font-semibold tracking-tight">{merchantOnly ? "Merchants" : "Merchants & recurring"}</h2>
         <p className="text-sm text-muted-foreground">{merchantOnly ? "Review payees, manage names, and connect merchants to recurring schedules." : "Stay ahead of repeating income and expenses, and keep merchant names tidy."}</p>
@@ -254,23 +257,23 @@ export function MerchantsView({ merchants, accounts, categoryGroups, schedules, 
           <TabsTrigger value="recurring" className="px-3">Recurring <Badge variant="secondary" className="ml-1">{schedules.length}</Badge></TabsTrigger>
           <TabsTrigger value="merchants" className="px-3">All merchants <Badge variant="secondary" className="ml-1">{merchants.length}</Badge></TabsTrigger>
         </TabsList>}
-        {!merchantOnly && <TabsContent value="recurring" className="flex flex-col gap-5">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border p-4"><p className="text-xs font-medium text-muted-foreground">Active schedules</p><p className="mt-2 text-2xl font-semibold tabular-nums">{activeSchedules.length}</p><p className="mt-1 text-xs text-muted-foreground">{schedules.length - activeSchedules.length} paused</p></div>
-        <div className="rounded-xl border p-4"><p className="text-xs font-medium text-muted-foreground">Estimated monthly expenses</p><p className="mt-2 text-2xl font-semibold tabular-nums">{format(monthlyExpense)}</p><p className="mt-1 text-xs text-muted-foreground">Normalized across cadences</p></div>
-        <div className="rounded-xl border p-4"><p className="text-xs font-medium text-muted-foreground">Next occurrence</p><p className="mt-2 truncate text-base font-semibold">{nextSchedule?.merchantName ?? "Nothing scheduled"}</p><p className="mt-1 text-xs text-muted-foreground">{nextSchedule ? dateFormatter.format(new Date(`${nextSchedule.nextDate}T12:00:00`)) : "Add a recurring transaction"}</p></div>
+        {!merchantOnly && <TabsContent value="recurring" className="flex flex-col gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border p-3 sm:p-4"><p className="text-xs font-medium text-muted-foreground">Active schedules</p><p className="mt-2 text-2xl font-semibold tabular-nums">{activeSchedules.length}</p><p className="mt-1 text-xs text-muted-foreground">{schedules.length - activeSchedules.length} paused</p></div>
+        <div className="min-w-0 rounded-xl border p-3 sm:p-4"><p className="text-xs font-medium text-muted-foreground">Monthly expenses</p><p className="mt-2 truncate text-xl font-semibold tabular-nums sm:text-2xl">{format(monthlyExpense)}</p><p className="mt-1 text-xs text-muted-foreground">Across all cadences</p></div>
+        <div className="col-span-2 rounded-xl border p-3 sm:col-span-1 sm:p-4"><p className="text-xs font-medium text-muted-foreground">Next occurrence</p><p className="mt-2 truncate text-base font-semibold">{nextSchedule?.merchantName ?? "Nothing scheduled"}</p><p className="mt-1 text-xs text-muted-foreground">{nextSchedule ? dateFormatter.format(new Date(`${nextSchedule.nextDate}T12:00:00`)) : "Add a recurring transaction"}</p></div>
       </div>
-      {suggestions.length > 0 && <section className="rounded-xl border bg-amber-500/5 p-5">
+      {suggestions.length > 0 && <section className="rounded-xl border bg-amber-500/5 p-3 sm:p-5">
         <div className="mb-4 flex items-start gap-3"><div className="rounded-lg bg-amber-500/10 p-2 text-amber-600"><Sparkles className="size-4" /></div><div><h2 className="font-semibold">Recurring suggestions</h2><p className="text-sm text-muted-foreground">Patterns found in your transaction history. Nothing is scheduled until you confirm.</p></div></div>
         <div className="grid gap-3 xl:grid-cols-2">{suggestions.map((suggestion) => <div key={suggestion.key} className="flex flex-col gap-3 rounded-xl border bg-background p-4 sm:flex-row sm:items-center"><div className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", suggestion.transactionType === "income" ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600")}>{suggestion.transactionType === "income" ? <ArrowDownRight className="size-4" /> : <ArrowUpRight className="size-4" />}</div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate font-medium">{suggestion.merchantName}</p><Badge variant="outline">{suggestion.confidence} confidence</Badge></div><p className="mt-1 text-xs text-muted-foreground">{format(suggestion.amount)} · {cadenceLabels[suggestion.cadence]} · based on {suggestion.occurrences} transactions</p></div><div className="flex gap-2 sm:ml-auto"><Button size="sm" className="flex-1 sm:flex-none" onClick={() => createFromSuggestion(suggestion)}>Review</Button><Button size="sm" variant="ghost" disabled={actionPending === suggestion.key} onClick={() => void run(suggestion.key, dismissRecurringSuggestion(suggestion.merchantName, suggestion.transactionType), "Suggestion dismissed")}>Dismiss</Button></div></div>)}</div>
       </section>}
 
-      <section className="rounded-xl border p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="text-lg font-semibold">Recurring transactions</h2><p className="text-sm text-muted-foreground">Pending transactions are created when their scheduled date arrives.</p></div><Button size="sm" onClick={() => createForMerchant("")}><Plus />Add recurring</Button></div>
+      <section className="rounded-xl border p-3 sm:p-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="text-lg font-semibold">Recurring transactions</h2><p className="text-sm text-muted-foreground">Pending transactions are created when their scheduled date arrives.</p></div><Button size="sm" className="h-10 w-full sm:h-8 sm:w-auto" onClick={() => createForMerchant("")}><Plus />Add recurring</Button></div>
         {schedules.length ? <>
           <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative w-full sm:max-w-xs"><Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input value={scheduleQuery} onChange={(event) => setScheduleQuery(event.target.value)} placeholder="Search schedules" aria-label="Search recurring schedules" className="pl-8" /></div>
-            <Select value={scheduleStatus} onValueChange={(value) => value && setScheduleStatus(value as ScheduleStatusFilter)}><SelectTrigger className="w-full sm:ml-auto sm:w-36" aria-label="Schedule status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All schedules</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="paused">Paused</SelectItem></SelectContent></Select>
+            <div className="relative w-full sm:max-w-xs"><Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input value={scheduleQuery} onChange={(event) => setScheduleQuery(event.target.value)} placeholder="Search schedules" aria-label="Search recurring schedules" className="h-10 pl-8 sm:h-8" /></div>
+            <Select items={{ all: "All schedules", active: "Active", paused: "Paused" }} value={scheduleStatus} onValueChange={(value) => value && setScheduleStatus(value as ScheduleStatusFilter)}><SelectTrigger className="h-10 w-full sm:ml-auto sm:h-8 sm:w-36" aria-label="Schedule status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All schedules</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="paused">Paused</SelectItem></SelectContent></Select>
           </div>
           {visibleSchedules.length ? <div className="grid gap-3 xl:grid-cols-2">{visibleSchedules.map((schedule) => <div key={schedule.id} className={cn("group rounded-xl border p-4 transition-colors hover:bg-muted/20", schedule.status === "paused" && "bg-muted/30 opacity-75")}><div className="flex items-start gap-3"><div className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", schedule.transactionType === "income" ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600")}>{schedule.transactionType === "income" ? <ArrowDownRight className="size-4" /> : <ArrowUpRight className="size-4" />}</div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="truncate font-medium">{schedule.merchantName}</span><Badge variant={schedule.status === "active" ? "secondary" : "outline"}>{schedule.status === "active" ? "Active" : "Paused"}</Badge></div><p className={cn("mt-1 text-xl font-semibold tabular-nums", schedule.transactionType === "income" && "text-emerald-600")}>{schedule.transactionType === "income" ? "+" : "−"}{format(schedule.amount)}</p></div><DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" disabled={actionPending === schedule.id} />}><MoreHorizontal /><span className="sr-only">Actions for {schedule.merchantName}</span></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => editSchedule(schedule)}>Edit schedule</DropdownMenuItem><DropdownMenuItem onClick={() => void run(schedule.id, setRecurringScheduleStatus(schedule.id, schedule.status === "active" ? "paused" : "active"), schedule.status === "active" ? "Schedule paused" : "Schedule resumed")}>{schedule.status === "active" ? "Pause schedule" : "Resume schedule"}</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(schedule)}>Delete schedule</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div><div className="mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-xs"><div><p className="text-muted-foreground">Repeats</p><p className="mt-1 font-medium">{cadenceLabels[schedule.cadence]}</p></div><div><p className="text-muted-foreground">{schedule.status === "active" ? "Next date" : "Schedule"}</p><p className="mt-1 font-medium">{schedule.status === "active" ? dateFormatter.format(new Date(`${schedule.nextDate}T12:00:00`)) : "Paused"}</p></div><div><p className="text-muted-foreground">Account</p><p className="mt-1 truncate font-medium">{accountName(schedule.accountId, accounts)}</p></div><div><p className="text-muted-foreground">Category</p><p className="mt-1 truncate font-medium">{schedule.category ?? "Uncategorized"}</p></div></div></div>)}</div> : <div className="rounded-xl border border-dashed px-6 py-10 text-center"><h3 className="font-medium">No matching schedules</h3><p className="mt-1 text-sm text-muted-foreground">Try another search or status filter.</p><Button variant="link" className="mt-2" onClick={() => { setScheduleQuery(""); setScheduleStatus("all") }}>Clear filters</Button></div>}
         </> : <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-12 text-center"><div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted"><CalendarClock className="size-5 text-muted-foreground" /></div><h3 className="font-medium">No recurring transactions</h3><p className="mt-1 max-w-sm text-sm text-muted-foreground">Add repeating bills, subscriptions, salary, or other regular activity.</p><Button className="mt-4" size="sm" onClick={() => createForMerchant("")}><Plus />Add your first schedule</Button></div>}

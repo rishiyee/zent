@@ -204,7 +204,15 @@ export function TransactionsPageContent({
   }
 
   function handleSaveEdit(id: string, patch: Partial<Transaction>) {
-    void notify(updateTransaction(id, patch), "Transaction updated").then(invalidate)
+    const previous = queryClient.getQueryData<Transaction[]>(queryKeys.transactions)
+    queryClient.setQueryData<Transaction[]>(queryKeys.transactions, (current) =>
+      current?.map((transaction) =>
+        transaction.id === id ? { ...transaction, ...patch } : transaction
+      )
+    )
+    void notify(updateTransaction(id, patch), "Transaction updated")
+      .then(invalidate)
+      .catch(() => queryClient.setQueryData(queryKeys.transactions, previous))
   }
 
   async function handleMarkReviewed(id: string) {
@@ -293,6 +301,7 @@ export function TransactionsPageContent({
         accounts={accounts}
       />
       <EditTransactionDrawer
+        key={editTransaction ? `${editTransaction.id}:${editTransaction.date}` : "closed"}
         transaction={editTransaction}
         open={!!editId}
         onOpenChange={(open) => !open && setEditId(null)}

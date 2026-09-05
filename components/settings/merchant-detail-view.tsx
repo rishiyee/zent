@@ -26,7 +26,7 @@ export function MerchantDetailView({ name, transactions, accounts }: { name: str
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="ghost" size="sm" className="w-fit -ml-2" render={<Link href="/merchants" />}><ArrowLeft />All merchants</Button>
+      <Button variant="ghost" size="sm" className="w-fit -ml-2" nativeButton={false} render={<Link href="/merchants" />}><ArrowLeft />All merchants</Button>
       <div className="flex items-start gap-4">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Building2 className="size-5" /></div>
         <div className="min-w-0"><h1 className="truncate text-2xl font-semibold tracking-tight">{name}</h1><p className="text-sm text-muted-foreground">Complete transaction history for this merchant.</p></div>

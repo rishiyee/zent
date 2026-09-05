@@ -111,7 +111,7 @@ export function BulkEditDrawer({
             <div className="flex flex-col gap-2 rounded-lg border p-3">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium" htmlFor="bulk-change-payee">
                 <Checkbox id="bulk-change-payee" checked={changePayee} onCheckedChange={(checked) => setChangePayee(Boolean(checked))} />
-                Change payee / description
+              Change merchant / payee
               </label>
               <PayeeCombobox
                 id="bulk-payee"

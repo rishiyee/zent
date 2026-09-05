@@ -82,6 +82,27 @@ export function LedgerTable({
   const { format } = useCurrency()
   const [page, setPage] = React.useState(0)
   const [pageSize, setPageSize] = React.useState(25)
+  const [openContextMenuId, setOpenContextMenuId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (openContextMenuId === null) return
+
+    function closeOnOutsidePointerDown(event: PointerEvent) {
+      const target = event.target
+      if (
+        target instanceof Element &&
+        target.closest('[data-slot="context-menu-content"]')
+      ) {
+        return
+      }
+      setOpenContextMenuId(null)
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointerDown, true)
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsidePointerDown, true)
+  }, [openContextMenuId])
+
   const pageCount = Math.max(1, Math.ceil(data.length / pageSize))
   const safePage = Math.min(page, pageCount - 1)
   const pageData = React.useMemo(() => data.slice(safePage * pageSize, (safePage + 1) * pageSize), [data, pageSize, safePage])
@@ -132,13 +153,18 @@ export function LedgerTable({
   }
 
   function RowContextMenu({ transaction }: { transaction: Transaction }) {
+    function runContextAction(action: () => void) {
+      setOpenContextMenuId(null)
+      action()
+    }
+
     return <ContextMenuContent>
-      <ContextMenuItem onClick={() => onRowClick(transaction)}>View details</ContextMenuItem>
-      {!transaction.linkedPaymentId && <ContextMenuItem onClick={() => onEdit(transaction)}>Edit transaction</ContextMenuItem>}
-      {!transaction.linkedPaymentId && !transaction.transferToAccountId && <ContextMenuItem onClick={() => onSplit(transaction)}>Split transaction</ContextMenuItem>}
-      {!transaction.linkedPaymentId && transaction.status !== "reviewed" && <ContextMenuItem onClick={() => onMarkReviewed(transaction.id)}>Mark as reviewed</ContextMenuItem>}
+      <ContextMenuItem onClick={() => runContextAction(() => onRowClick(transaction))}>View details</ContextMenuItem>
+      {!transaction.linkedPaymentId && <ContextMenuItem onClick={() => runContextAction(() => onEdit(transaction))}>Edit transaction</ContextMenuItem>}
+      {!transaction.linkedPaymentId && !transaction.transferToAccountId && <ContextMenuItem onClick={() => runContextAction(() => onSplit(transaction))}>Split transaction</ContextMenuItem>}
+      {!transaction.linkedPaymentId && transaction.status !== "reviewed" && <ContextMenuItem onClick={() => runContextAction(() => onMarkReviewed(transaction.id))}>Mark as reviewed</ContextMenuItem>}
       {!transaction.linkedPaymentId && <ContextMenuSeparator />}
-      {!transaction.linkedPaymentId && <ContextMenuItem variant="destructive" onClick={() => onDelete(transaction.id)}>Delete transaction</ContextMenuItem>}
+      {!transaction.linkedPaymentId && <ContextMenuItem variant="destructive" onClick={() => runContextAction(() => onDelete(transaction.id))}>Delete transaction</ContextMenuItem>}
     </ContextMenuContent>
   }
 
@@ -226,7 +252,15 @@ export function LedgerTable({
                 <TableCell className="py-1.5" />
               </TableRow>,
               ...group.transactions.map((txn) => (
-                <ContextMenu key={txn.id}>
+                <ContextMenu
+                  key={txn.id}
+                  open={openContextMenuId === txn.id}
+                  onOpenChange={(open) =>
+                    setOpenContextMenuId((current) =>
+                      open ? txn.id : current === txn.id ? null : current
+                    )
+                  }
+                >
                 <ContextMenuTrigger
                   render={<TableRow />}
                   data-state={selected[txn.id] && "selected"}
@@ -285,7 +319,9 @@ export function LedgerTable({
                     <TransactionActions transaction={txn} />
                   </TableCell>
                 </ContextMenuTrigger>
-                <RowContextMenu transaction={txn} />
+                {openContextMenuId === txn.id ? (
+                  <RowContextMenu transaction={txn} />
+                ) : null}
                 </ContextMenu>
               )),
             ])

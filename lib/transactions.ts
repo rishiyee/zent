@@ -5,8 +5,8 @@ export type TransactionSource = "synced" | "manual"
 export type Transaction = {
   id: string
   date: string
+  merchantName: string | null
   description: string
-  merchantName?: string | null
   category: string | null
   accountId: string
   type: TransactionType

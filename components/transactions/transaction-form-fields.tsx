@@ -87,7 +87,7 @@ export function TransactionFormFields({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="description">Payee / description</Label>
+        <Label htmlFor="description">Merchant / payee</Label>
         <PayeeCombobox
           id="description"
           placeholder="e.g. Whole Foods Market"

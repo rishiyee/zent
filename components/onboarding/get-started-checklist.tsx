@@ -91,7 +91,7 @@ export function GetStartedChecklist({
                 </div>
               </div>
               {!step.complete && (
-                <Button variant="link" className="mt-2 h-auto self-start p-0" render={<Link href={step.href} />}>
+                <Button variant="link" className="mt-2 h-auto self-start p-0" nativeButton={false} render={<Link href={step.href} />}>
                   {step.action}<ArrowRight aria-hidden="true" />
                 </Button>
               )}

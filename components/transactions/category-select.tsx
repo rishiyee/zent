@@ -1,17 +1,24 @@
 "use client"
 
 import * as React from "react"
+import { ChevronsUpDown } from "lucide-react"
 
 import { CategoryGroup } from "@/lib/categories"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 export function CategorySelect({
   groups,
@@ -20,7 +27,7 @@ export function CategorySelect({
   placeholder = "Uncategorized",
   leadingOptions,
   className,
-  size,
+  size = "default",
 }: {
   groups: CategoryGroup[]
   value: string | undefined
@@ -30,43 +37,83 @@ export function CategorySelect({
   className?: string
   size?: "sm" | "default"
 }) {
-  const items: Record<string, React.ReactNode> = {}
-  for (const option of leadingOptions ?? []) {
-    items[option.value] = option.label
-  }
-  for (const group of groups) {
-    for (const category of group.categories) {
-      items[category.name] = `${category.icon} ${category.name}`
-    }
+  const [open, setOpen] = React.useState(false)
+  const categories = groups.flatMap((group) => group.categories)
+  const selectedLeadingOption = leadingOptions?.find(
+    (option) => option.value === value
+  )
+  const selectedCategory = categories.find((category) => category.name === value)
+  const selectedLabel = selectedLeadingOption?.label ?? selectedCategory?.name
+
+  function select(next: string) {
+    onValueChange(next)
+    setOpen(false)
   }
 
   return (
-    <Select
-      items={items}
-      value={value}
-      onValueChange={(next: string | null) => next && onValueChange(next)}
-    >
-      <SelectTrigger className={className} size={size}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {leadingOptions?.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-        {groups.map((group) => (
-          <SelectGroup key={group.id}>
-            <SelectLabel>{group.name}</SelectLabel>
-            {group.categories.map((category) => (
-              <SelectItem key={category.id} value={category.name}>
-                <span>{category.icon}</span>
-                {category.name}
-              </SelectItem>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size={size}
+            role="combobox"
+            aria-expanded={open}
+            className={cn(
+              "justify-between font-normal",
+              !selectedLabel && "text-muted-foreground",
+              className
+            )}
+          />
+        }
+      >
+        <span className="min-w-0 truncate">
+          {selectedCategory ? `${selectedCategory.icon} ` : null}
+          {selectedLabel ?? placeholder}
+        </span>
+        <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-[min(22rem,calc(100vw-2rem))] gap-0 p-0"
+      >
+        <Command>
+          <CommandInput placeholder="Search categories…" autoFocus />
+          <CommandList>
+            <CommandEmpty>No category found.</CommandEmpty>
+            {leadingOptions?.length ? (
+              <CommandGroup>
+                {leadingOptions.map((option) => (
+                  <CommandItem
+                    key={option.value}
+                    value={option.label}
+                    data-checked={value === option.value}
+                    onSelect={() => select(option.value)}
+                  >
+                    {option.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
+            {groups.map((group) => (
+              <CommandGroup key={group.id} heading={group.name}>
+                {group.categories.map((category) => (
+                  <CommandItem
+                    key={category.id}
+                    value={`${category.name} ${group.name}`}
+                    data-checked={value === category.name}
+                    onSelect={() => select(category.name)}
+                  >
+                    <span>{category.icon}</span>
+                    <span className="truncate">{category.name}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
             ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   )
 }
