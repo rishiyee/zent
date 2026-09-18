@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AddTransactionFab } from "@/components/add-transaction-fab";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CurrencyProvider } from "@/components/currency-provider";
 import { GlobalShortcuts } from "@/components/global-shortcuts";
@@ -55,6 +56,7 @@ export default async function DashboardLayout({
         merchants={merchants.map((merchant) => merchant.name)}
         rules={rules}
       />
+      <AddTransactionFab />
       <SidebarProvider>
         <AppSidebar
           user={{
