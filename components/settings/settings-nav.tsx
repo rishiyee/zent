@@ -42,14 +42,14 @@ function SettingsLinkGroup({
       <div className="border-b px-4 py-3 max-lg:hidden">
         <h2 className="font-semibold">{title}</h2>
       </div>
-      <nav className="flex flex-col gap-0.5 p-2 max-lg:flex-row max-lg:p-0">
+      <nav className="flex flex-col gap-0.5 p-2 max-lg:flex-row max-lg:gap-2 max-lg:p-0">
         {links.map((link) => (
           <Link
             key={link.title}
             href={link.url}
             replace
             className={cn(
-              "shrink-0 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
+              "shrink-0 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground max-lg:py-3",
               pathname === link.url && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary"
             )}
           >

@@ -264,7 +264,7 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
+      className={cn("relative after:absolute after:-inset-2 md:after:hidden", className)}
       aria-expanded={isMobile ? openMobile : state === "expanded"}
       aria-controls="app-navigation"
       onClick={(event) => {

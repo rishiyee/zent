@@ -99,7 +99,7 @@ export function AppSidebar({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="absolute right-0 top-1/2 -translate-y-1/2"
+                className="absolute right-0 top-1/2 -translate-y-1/2 after:absolute after:-inset-2"
                 onClick={() => setOpenMobile(false)}
                 aria-label="Close navigation"
               >

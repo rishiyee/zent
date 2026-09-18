@@ -136,7 +136,7 @@ export function LedgerTable({
   function TransactionActions({ transaction }: { transaction: Transaction }) {
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="relative after:absolute after:-inset-2 sm:after:hidden" />}>
           <MoreHorizontal />
           <span className="sr-only">Actions for {transactionMerchantName(transaction)}</span>
         </DropdownMenuTrigger>
