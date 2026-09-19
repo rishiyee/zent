@@ -1,8 +1,13 @@
+import { readFileSync } from "fs"
+import { join } from "path"
+
 import { ImageResponse } from "next/og"
 
 export const alt = "Zent finance dashboard"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
+
+const iconDataUri = `data:image/png;base64,${readFileSync(join(process.cwd(), "app/og-icon.png")).toString("base64")}`
 
 export default function OpenGraphImage() {
   return new ImageResponse(
@@ -27,23 +32,15 @@ export default function OpenGraphImage() {
             width: 960,
           }}
         >
-          <div
+          <img
+            src={iconDataUri}
+            width={220}
+            height={220}
             style={{
-              alignItems: "center",
-              background: "linear-gradient(145deg, #27272a, #09090b)",
-              border: "2px solid #3f3f46",
               borderRadius: 44,
               boxShadow: "0 32px 80px rgba(0, 0, 0, 0.45)",
-              display: "flex",
-              fontSize: 132,
-              fontWeight: 700,
-              height: 220,
-              justifyContent: "center",
-              width: 220,
             }}
-          >
-            Z
-          </div>
+          />
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ fontSize: 88, fontWeight: 700, letterSpacing: -4 }}>
               Zent
