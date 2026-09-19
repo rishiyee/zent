@@ -81,33 +81,35 @@ export function AppSidebar({
   return (
     <Sidebar id="app-navigation" collapsible="icon" {...props}>
       <SidebarHeader className="border-b border-sidebar-border p-3">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/" onClick={closeMobileSidebar} />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Wallet className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">Zent</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  Personal Finance
-                </span>
-              </div>
-            </SidebarMenuButton>
-            {isMobile && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute right-0 top-1/2 -translate-y-1/2 after:absolute after:-inset-2"
-                onClick={() => setOpenMobile(false)}
-                aria-label="Close navigation"
-              >
-                <X />
-              </Button>
-            )}
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <div className="flex items-center gap-2">
+          <SidebarMenu className="flex-1">
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" render={<Link href="/" onClick={closeMobileSidebar} />}>
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <Wallet className="size-4" />
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">Zent</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    Personal Finance
+                  </span>
+                </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          {isMobile && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="after:absolute after:-inset-2"
+              onClick={() => setOpenMobile(false)}
+              aria-label="Close navigation"
+            >
+              <X />
+            </Button>
+          )}
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -133,14 +135,21 @@ export function AppSidebar({
           <SidebarGroupLabel>Planning</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {nav.planning.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton render={<a href={item.url} onClick={item.url !== "#" ? closeMobileSidebar : undefined} />} tooltip={item.title}>
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {nav.planning.map((item) => {
+                const disabled = item.url === "#"
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      render={disabled ? <span /> : <a href={item.url} onClick={closeMobileSidebar} />}
+                      aria-disabled={disabled || undefined}
+                      tooltip={disabled ? `${item.title} — coming soon` : item.title}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
