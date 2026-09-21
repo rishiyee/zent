@@ -61,6 +61,35 @@ function AnimatedValue({
   return <span aria-live="polite">{format(displayedValue)}</span>
 }
 
+function monthKey(dateStr: string) {
+  return dateStr.slice(0, 7)
+}
+
+function sumByType(transactions: Transaction[], type: "income" | "expense") {
+  return transactions
+    .filter((t) => t.type === type && !t.linkedPaymentId && !t.transferToAccountId)
+    .reduce((sum, t) => sum + t.amount, 0)
+}
+
+function trendMeta(
+  current: number,
+  previous: number
+): { trend: string; up: boolean | null; footerTitle: string } {
+  if (previous === 0) {
+    if (current === 0) {
+      return { trend: "No data", up: null, footerTitle: "No activity last month" }
+    }
+    return { trend: "New", up: null, footerTitle: "No prior month to compare" }
+  }
+  const pct = ((current - previous) / Math.abs(previous)) * 100
+  const rounded = Math.abs(pct) < 0.05 ? 0 : pct
+  const up = rounded > 0 ? true : rounded < 0 ? false : null
+  const trend = `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}%`
+  const footerTitle =
+    up === true ? "Up from last month" : up === false ? "Down from last month" : "Flat vs last month"
+  return { trend, up, footerTitle }
+}
+
 export function SummaryCards({
   transactions,
   accounts = [],
@@ -69,12 +98,25 @@ export function SummaryCards({
   accounts?: Account[]
 }) {
   const { format } = useCurrency()
-  const income = transactions
-    .filter((t) => t.type === "income" && !t.linkedPaymentId && !t.transferToAccountId)
-    .reduce((sum, t) => sum + t.amount, 0)
-  const expenses = transactions
-    .filter((t) => t.type === "expense" && !t.linkedPaymentId && !t.transferToAccountId)
-    .reduce((sum, t) => sum + t.amount, 0)
+  const income = sumByType(transactions, "income")
+  const expenses = sumByType(transactions, "expense")
+
+  const now = new Date()
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
+  const previousMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const previousMonthKey = `${previousMonthDate.getFullYear()}-${String(previousMonthDate.getMonth() + 1).padStart(2, "0")}`
+  const thisMonthTxns = transactions.filter((t) => monthKey(t.date) === currentMonthKey)
+  const lastMonthTxns = transactions.filter((t) => monthKey(t.date) === previousMonthKey)
+  const thisMonthIncome = sumByType(thisMonthTxns, "income")
+  const lastMonthIncome = sumByType(lastMonthTxns, "income")
+  const thisMonthExpenses = sumByType(thisMonthTxns, "expense")
+  const lastMonthExpenses = sumByType(lastMonthTxns, "expense")
+  const incomeMeta = trendMeta(thisMonthIncome, lastMonthIncome)
+  const expensesMeta = trendMeta(thisMonthExpenses, lastMonthExpenses)
+  const cashFlowMeta = trendMeta(
+    thisMonthIncome - thisMonthExpenses,
+    lastMonthIncome - lastMonthExpenses
+  )
 
   // Cash balance only counts transactions against asset accounts (checking,
   // savings, investment, untracked cash) — a credit card purchase doesn't move
@@ -92,14 +134,26 @@ export function SummaryCards({
   ).length
   const pending = transactions.filter((t) => t.status === "pending").length
 
-  const cards = [
+  const cards: {
+    label: string
+    value: number
+    format: (value: number) => string
+    trend?: string
+    up: boolean | null
+    footerTitle?: string
+    footerSubtitle: string
+  }[] = [
     {
       label: hasAccountBalances ? "Net Worth" : "Net Cash Flow",
       value: headlineValue,
       format,
-      trend: "+4.3%",
-      up: true,
-      footerTitle: "Trending up this month",
+      // Net worth is a point-in-time account balance snapshot — there's no
+      // historical balance data to compare against, so no trend is shown.
+      // Net cash flow (income − expenses) IS derived from transactions, so it
+      // gets a real month-over-month trend like the cards below.
+      trend: hasAccountBalances ? undefined : cashFlowMeta.trend,
+      up: hasAccountBalances ? null : cashFlowMeta.up,
+      footerTitle: hasAccountBalances ? undefined : cashFlowMeta.footerTitle,
       footerSubtitle: hasAccountBalances
         ? "Assets minus credit cards and other liabilities"
         : "Income minus expenses",
@@ -108,18 +162,18 @@ export function SummaryCards({
       label: "Income",
       value: income,
       format,
-      trend: "+12.1%",
-      up: true,
-      footerTitle: "Strong income this month",
+      trend: incomeMeta.trend,
+      up: incomeMeta.up,
+      footerTitle: incomeMeta.footerTitle,
       footerSubtitle: "Total income across all accounts",
     },
     {
       label: "Expenses",
       value: expenses,
       format,
-      trend: "-2.6%",
-      up: false,
-      footerTitle: "Down 2.6% from last month",
+      trend: expensesMeta.trend,
+      up: expensesMeta.up,
+      footerTitle: expensesMeta.footerTitle,
       footerSubtitle: "Total expenses across all accounts",
     },
     {
@@ -142,20 +196,24 @@ export function SummaryCards({
             <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
               <AnimatedValue value={card.value} format={card.format} />
             </CardTitle>
-            <CardAction>
-              <Badge variant="outline">
-                {card.up === true && <TrendingUpIcon />}
-                {card.up === false && <TrendingDownIcon />}
-                {card.trend}
-              </Badge>
-            </CardAction>
+            {card.trend && (
+              <CardAction>
+                <Badge variant="outline">
+                  {card.up === true && <TrendingUpIcon />}
+                  {card.up === false && <TrendingDownIcon />}
+                  {card.trend}
+                </Badge>
+              </CardAction>
+            )}
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1.5 text-sm">
-            <div className="line-clamp-1 flex gap-2 font-medium">
-              {card.footerTitle}
-              {card.up === true && <TrendingUpIcon className="size-4" />}
-              {card.up === false && <TrendingDownIcon className="size-4" />}
-            </div>
+            {card.footerTitle && (
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                {card.footerTitle}
+                {card.up === true && <TrendingUpIcon className="size-4" />}
+                {card.up === false && <TrendingDownIcon className="size-4" />}
+              </div>
+            )}
             <div className="text-muted-foreground">{card.footerSubtitle}</div>
           </CardFooter>
         </Card>
