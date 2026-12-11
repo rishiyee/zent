@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { createClient } from "@/lib/supabase/server"
+import { getMerchantCategories } from "@/lib/data/merchants"
 import { merchantKey } from "@/lib/recurring"
 
 export async function renameMerchant(oldName: string, newName: string) {
@@ -33,6 +34,27 @@ export async function renameMerchant(oldName: string, newName: string) {
       })))
     if (dismissalError) throw dismissalError
     await supabase.from("recurring_suggestion_dismissals").delete().eq("merchant_key", merchantKey(oldName))
+  }
+
+  const oldKey = merchantKey(oldName)
+  const newKey = merchantKey(newName)
+  if (oldKey !== newKey) {
+    const { data: mapping, error: mappingFetchError } = await supabase
+      .from("merchant_categories")
+      .select("category")
+      .eq("merchant_key", oldKey)
+      .maybeSingle()
+    if (mappingFetchError) throw mappingFetchError
+    if (mapping) {
+      const { error: mappingError } = await supabase.from("merchant_categories").upsert({
+        merchant_key: newKey,
+        merchant_name: newName,
+        category: mapping.category,
+        updated_at: new Date().toISOString(),
+      }, { ignoreDuplicates: true }) // merging into a merchant keeps its own default
+      if (mappingError) throw mappingError
+      await supabase.from("merchant_categories").delete().eq("merchant_key", oldKey)
+    }
   }
 
   revalidatePath("/settings/merchants")
@@ -72,4 +94,63 @@ export async function reassignMerchantsToUncategorized(names: string[]) {
   revalidatePath("/settings/merchants")
   revalidatePath("/recurring")
   revalidatePath("/transactions")
+}
+
+function ilikeExact(value: string) {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
+export async function getMerchantCategoriesData() {
+  return getMerchantCategories()
+}
+
+/**
+ * Sets (or clears, when category is null) the default category for a merchant.
+ * apply: "uncategorized" fills past transactions that have no category,
+ * "all" overwrites every past transaction for the merchant, "none" leaves history alone.
+ * Returns how many past transactions were updated.
+ */
+export async function setMerchantCategory(
+  name: string,
+  category: string | null,
+  apply: "none" | "uncategorized" | "all" = "uncategorized"
+) {
+  const merchantName = name.trim()
+  if (!merchantName || merchantName.toLowerCase() === "uncategorized") {
+    throw new Error("Merchant is required")
+  }
+  const supabase = await createClient()
+  const key = merchantKey(merchantName)
+
+  if (category === null) {
+    const { error } = await supabase.from("merchant_categories").delete().eq("merchant_key", key)
+    if (error) throw error
+  } else {
+    const { error } = await supabase.from("merchant_categories").upsert({
+      merchant_key: key,
+      merchant_name: merchantName,
+      category,
+      updated_at: new Date().toISOString(),
+    })
+    if (error) throw error
+  }
+
+  let updated = 0
+  if (category !== null && apply !== "none") {
+    let query = supabase
+      .from("transactions")
+      .update({ category }, { count: "exact" })
+      .ilike("merchant_name", ilikeExact(merchantName))
+      .is("transfer_to_account_id", null)
+    if (apply === "uncategorized") query = query.is("category", null)
+    const { error, count } = await query
+    if (error) throw error
+    updated = count ?? 0
+  }
+
+  revalidatePath("/", "layout")
+  revalidatePath("/merchants")
+  revalidatePath("/settings/merchants")
+  revalidatePath("/transactions")
+  return updated
 }

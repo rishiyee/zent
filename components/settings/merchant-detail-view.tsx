@@ -6,6 +6,8 @@ import { format as formatDate } from "date-fns"
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Building2, CalendarDays, ReceiptText } from "lucide-react"
 
 import { Account } from "@/lib/accounts"
+import { CategoryGroup } from "@/lib/categories"
+import { MerchantCategoryCard } from "@/components/settings/merchant-category-card"
 import { Transaction, accountName } from "@/lib/transactions"
 import { useCurrency } from "@/components/currency-provider"
 import { Badge } from "@/components/ui/badge"
@@ -13,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { TransactionStatusBadge } from "@/components/transactions/transaction-status-badge"
 import { DataPagination } from "@/components/ui/data-pagination"
 
-export function MerchantDetailView({ name, transactions, accounts }: { name: string; transactions: Transaction[]; accounts: Account[] }) {
+export function MerchantDetailView({ name, transactions, accounts, categoryGroups, defaultCategory }: { name: string; transactions: Transaction[]; accounts: Account[]; categoryGroups: CategoryGroup[]; defaultCategory: string | null }) {
   const { format } = useCurrency()
   const [page, setPage] = React.useState(0)
   const [pageSize, setPageSize] = React.useState(25)
@@ -36,6 +38,7 @@ export function MerchantDetailView({ name, transactions, accounts }: { name: str
         <div className="rounded-xl border p-4"><div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><ArrowUpRight className="size-4" />Total spent</div><p className="mt-2 text-2xl font-semibold tabular-nums">{format(expenses)}</p></div>
         <div className="rounded-xl border p-4"><div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><CalendarDays className="size-4" />Latest activity</div><p className="mt-2 text-lg font-semibold">{latest ? formatDate(new Date(`${latest}T00:00:00`), "MMM d, yyyy") : "No activity"}</p></div>
       </div>
+      {name.toLowerCase() !== "uncategorized" && <MerchantCategoryCard key={defaultCategory ?? ""} name={name} defaultCategory={defaultCategory} categoryGroups={categoryGroups} transactions={transactions} />}
       {income > 0 && <p className="-mt-3 text-sm text-muted-foreground">Income received from this merchant: <span className="font-medium text-foreground">{format(income)}</span></p>}
       <section>
         <div className="mb-3"><h2 className="text-lg font-semibold">All transactions</h2><p className="text-sm text-muted-foreground">Newest transactions appear first.</p></div>

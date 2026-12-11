@@ -8,11 +8,14 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { getAccounts } from "@/lib/data/accounts"
 import { getTransactions } from "@/lib/data/transactions"
+import { getCategoryGroups } from "@/lib/data/categories"
+import { getMerchantCategories } from "@/lib/data/merchants"
+import { merchantKey } from "@/lib/recurring"
 
 export default async function MerchantDetailPage({ params }: { params: Promise<{ merchant: string }> }) {
   const { merchant } = await params
   const name = decodeURIComponent(merchant)
-  const [allTransactions, accounts] = await Promise.all([getTransactions(), getAccounts()])
+  const [allTransactions, accounts, categoryGroups, merchantCategories] = await Promise.all([getTransactions(), getAccounts(), getCategoryGroups(), getMerchantCategories()])
   const transactions = allTransactions.filter((transaction) => (transaction.merchantName?.trim() || "Uncategorized").toLocaleLowerCase() === name.toLocaleLowerCase())
   if (!transactions.length) notFound()
 
@@ -22,6 +25,6 @@ export default async function MerchantDetailPage({ params }: { params: Promise<{
       <Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="/settings/merchants">Merchants</BreadcrumbLink></BreadcrumbItem><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>{name}</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
       <div className="ml-auto flex items-center gap-1"><PrivacyToggle /><ModeToggle /></div>
     </header>
-    <main className="flex flex-1 flex-col p-4 md:p-6"><MerchantDetailView name={name} transactions={transactions} accounts={accounts} /></main>
+    <main className="flex flex-1 flex-col p-4 md:p-6"><MerchantDetailView name={name} transactions={transactions} accounts={accounts} categoryGroups={categoryGroups} defaultCategory={merchantCategories[merchantKey(name)] ?? null} /></main>
   </>
 }

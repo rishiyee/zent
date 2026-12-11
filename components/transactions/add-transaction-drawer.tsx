@@ -3,6 +3,10 @@
 import * as React from "react"
 import { format } from "date-fns"
 import { Plus } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
+import { getMerchantCategoriesData } from "@/app/(dashboard)/settings/merchants/actions"
+import { queryKeys } from "@/lib/query-keys"
+import { merchantKey } from "@/lib/recurring"
 import { calculateExpression } from "@/lib/calculator"
 import { useIsMobile } from "@/hooks/use-mobile"
 
@@ -12,7 +16,7 @@ import {
   TransactionAccountOption,
   matchRule,
 } from "@/lib/transactions"
-import { CategoryGroup } from "@/lib/categories"
+import { CategoryGroup, flattenCategoryNames } from "@/lib/categories"
 import { Button } from "@/components/ui/button"
 import {
   Drawer,
@@ -77,6 +81,22 @@ export function AddTransactionDrawer({
   const isMobile = useIsMobile()
   const [form, setForm] = React.useState<TransactionFormValue>(() => emptyForm(accounts))
   const formRef = React.useRef<HTMLFormElement>(null)
+  // Category we filled in from the merchant's default; replaced again if the
+  // merchant changes, but never overrides a category the user picked themselves.
+  const autoCategoryRef = React.useRef<string | null>(null)
+  const { data: merchantCategories } = useQuery({
+    queryKey: queryKeys.merchantCategories,
+    queryFn: () => getMerchantCategoriesData(),
+    enabled: open,
+  })
+
+  function merchantDefault(description: string, type: TransactionFormValue["type"]) {
+    const key = merchantKey(description)
+    const category = key ? merchantCategories?.[key] : undefined
+    if (!category) return null
+    const valid = flattenCategoryNames(categoryGroups.filter((group) => group.type === type))
+    return valid.includes(category) ? category : null
+  }
 
   React.useEffect(() => {
     if (!shortcutTarget) return
@@ -99,7 +119,28 @@ export function AddTransactionDrawer({
   }, [open])
 
   function handleChange(patch: Partial<TransactionFormValue>) {
-    setForm((f) => ({ ...f, ...patch }))
+    setForm((f) => {
+      const next = { ...f, ...patch }
+      if (patch.category !== undefined) {
+        autoCategoryRef.current = null
+        return next
+      }
+      const userPicked =
+        next.category !== UNCATEGORIZED && next.category !== autoCategoryRef.current
+      if (userPicked || (patch.description === undefined && patch.type === undefined)) {
+        return next
+      }
+      const suggestion = merchantDefault(next.description, next.type)
+      if (suggestion) {
+        autoCategoryRef.current = suggestion
+        return { ...next, category: suggestion }
+      }
+      if (autoCategoryRef.current && next.category === autoCategoryRef.current) {
+        autoCategoryRef.current = null
+        return { ...next, category: UNCATEGORIZED }
+      }
+      return next
+    })
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -115,9 +156,12 @@ export function AddTransactionDrawer({
       return
     }
 
-    const rule = matchRule(form.description, rules)
     const category =
-      form.category === UNCATEGORIZED ? (rule?.category ?? null) : form.category
+      form.category === UNCATEGORIZED
+        ? (merchantDefault(form.description, form.type) ??
+          matchRule(form.description, rules)?.category ??
+          null)
+        : form.category
 
     onAdd({
       date: format(form.date ?? new Date(), "yyyy-MM-dd"),

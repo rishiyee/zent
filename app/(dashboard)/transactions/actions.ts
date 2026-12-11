@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { balanceDelta } from "@/lib/accounts"
 import { getTransactions, toDbAccountId } from "@/lib/data/transactions"
 import { createClient } from "@/lib/supabase/server"
+import { merchantKey } from "@/lib/recurring"
 import { Transaction, TransactionStatus, TransactionType } from "@/lib/transactions"
 
 export async function getTransactionsData() {
@@ -56,13 +57,24 @@ async function adjustAccountBalance(
 export async function addTransaction(transaction: Omit<Transaction, "id">) {
   const supabase = await createClient()
   const dbAccountId = toDbAccountId(transaction.accountId)
+  const merchantName = normalizeMerchantName(transaction.merchantName ?? transaction.description)
+  let category = transaction.category
+  if (category === null && merchantName && !transaction.transferToAccountId) {
+    const { data: mapping, error: mappingError } = await supabase
+      .from("merchant_categories")
+      .select("category")
+      .eq("merchant_key", merchantKey(merchantName))
+      .maybeSingle()
+    if (mappingError) throw mappingError
+    category = mapping?.category ?? null
+  }
   const { data, error } = await supabase
     .from("transactions")
     .insert({
       date: transaction.date,
       description: transaction.description,
-      merchant_name: normalizeMerchantName(transaction.merchantName ?? transaction.description),
-      category: transaction.category,
+      merchant_name: merchantName,
+      category,
       account_id: dbAccountId,
       type: transaction.type,
       amount: transaction.amount,

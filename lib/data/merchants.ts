@@ -27,3 +27,13 @@ export async function getMerchants(): Promise<Merchant[]> {
     (a, b) => b.count - a.count
   )
 }
+
+/** Default category per merchant, keyed by merchantKey(name). */
+export async function getMerchantCategories(): Promise<Record<string, string>> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("merchant_categories")
+    .select("merchant_key, category")
+  if (error) throw error
+  return Object.fromEntries((data ?? []).map((row) => [row.merchant_key, row.category]))
+}
